@@ -12,12 +12,14 @@ test.describe("アイデアから運用までの流れ", () => {
     const title = `直す案 ${crypto.randomUUID().slice(0, 8)}`;
     await addIdea(page, title);
     const main = page.getByRole("main");
-    // 段階のフィルターで、足した案がアイデアに出て、検討には出ない
+    // 一覧に戻ると、段階のフィルターで、足した案がアイデアに出て、検討には出ない
+    await page.getByRole("navigation", { name: "現在地" }).getByRole("link", { name: "アイデアとサービスの一覧" }).click();
     await choose(page, "段階", "アイデア");
     await expect(main.getByRole("link", { name: title })).toBeVisible();
     await choose(page, "段階", "検討");
     await expect(main.getByRole("link", { name: title })).toHaveCount(0);
     await choose(page, "段階", "すべて");
+    await main.getByRole("link", { name: title }).click();
 
     // 編集を押すとその場で選ぶ欄になり、保存で入る。やめると元に戻る
     await main.getByRole("tab", { name: "元の案" }).click();
@@ -36,7 +38,7 @@ test.describe("アイデアから運用までの流れ", () => {
     await expect(idea.getByText("個人の利用者")).toBeVisible();
     await expect(idea.getByText("5.00 ドル")).toBeVisible();
     await expect(idea.getByText("100.00 ドル")).toBeVisible();
-    // 見出しの種類の印と一覧の行も変わる
+    // 見出しの種類の印も変わる
     await expect(main.getByText("コンテンツ", { exact: true }).first()).toBeVisible();
     await page.reload();
     await main.getByRole("tab", { name: "元の案" }).click();
