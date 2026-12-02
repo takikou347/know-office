@@ -66,6 +66,8 @@ void describe("弱点のチェック", () => {
     assert.match(depsStage, new RegExp(`^RUN npm install -g ${manager.replaceAll(".", "\\.")}$`, "m"), `依存を入れる段の pnpm が ${manager} でない`);
     // 最後のイメージには、社員が使う pnpm を版を固定して入れ、npm と corepack は消す。中に古い tar と cross-spawn を持ち、弱点のチェックで落ちる
     assert.match(finalStage, /npm install -g pnpm@\d+\.\d+\.\d+ \\\n\s+&& rm -rf \/usr\/local\/lib\/node_modules\/npm \/usr\/local\/lib\/node_modules\/corepack /, "最後の段で npm と corepack を消していない");
+    // 社員の通信は registry に届かないので、リポジトリの packageManager の版を落としに行かず、入れた pnpm のまま動かす。社員の子のプロセスは環境変数を置き換えるので、包みのスクリプトで渡す
+    assert.match(finalStage, /&& rm \/usr\/local\/bin\/pnpm \\\n\s+&& printf '#!\/bin\/sh\\nexport npm_config_manage_package_manager_versions=false\\nexec \/usr\/local\/lib\/node_modules\/pnpm\/pnpm "\$@"\\n' > \/usr\/local\/bin\/pnpm \\\n\s+&& chmod 0755 \/usr\/local\/bin\/pnpm /, "pnpm が packageManager の版を落としに行く");
     assert.match(finalStage, /^COPY --from=deps \/opt\/workspace \.\/$/m, "依存を入れる段の node_modules を写していない");
     // pnpm audit で見ない弱点は、1 件ずつ訳と期限の行を前に置き、期限を過ぎたら落とす。期限が来たら直した版に上げるか、訳を見直す
     const workspace = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8");

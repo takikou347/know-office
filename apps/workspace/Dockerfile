@@ -1,6 +1,7 @@
 # ワークスペースのイメージ。know-office の全体を置き場にして作る (社員が考えるの 3.2)
 # Node 22.23.5。版は digest で固定する
 # 依存はリポジトリの packageManager と同じ pnpm で別の段に入れ、できた node_modules だけを写す。その pnpm は最後のイメージに残さない
+# 最後のイメージの pnpm は、社員の通信が registry に届かないので、リポジトリの packageManager の版を落としに行かない包みから呼ぶ
 FROM node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS deps
 RUN npm install -g pnpm@10.34.9
 WORKDIR /opt/workspace
@@ -22,6 +23,9 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/* \
   && npm install -g pnpm@12.25.1 \
   && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /root/.npm \
+  && rm /usr/local/bin/pnpm \
+  && printf '#!/bin/sh\nexport npm_config_manage_package_manager_versions=false\nexec /usr/local/lib/node_modules/pnpm/pnpm "$@"\n' > /usr/local/bin/pnpm \
+  && chmod 0755 /usr/local/bin/pnpm \
   && groupadd --gid 10001 office \
   && useradd --create-home --shell /bin/bash --uid 10001 --gid office staff \
   && chmod 0700 /home/staff \
