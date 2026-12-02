@@ -1,4 +1,4 @@
-// 1 つのサービスの詳細。段階を移す欄と、様子、元の案、記録、設定のタブ (サービスと拡張の 3.1 から 3.3)
+// 1 つのサービスの詳細。進み具合 (今の段階の説明と次の段階に進める欄) と、様子、元の案、記録、設定のタブ (サービスと拡張の 3.1 から 3.3)
 import { labelOf } from "@know-office/core/master/master";
 import { SERVICE_KINDS } from "@know-office/core/master/service-kinds";
 import { SERVICE_STAGES } from "@know-office/core/master/service-stages";
@@ -14,6 +14,7 @@ import { ServiceIssuesView } from "./ServiceIssuesView.tsx";
 import { ServiceSettings } from "./ServiceSettings.tsx";
 import { ServiceStatusView } from "./ServiceStatusView.tsx";
 import { StageActions } from "./StageActions.tsx";
+import { StageTrack } from "./StageTrack.tsx";
 
 /**
  * 出来事の detail を 1 行の文にする
@@ -71,11 +72,10 @@ export function ServiceView({ serviceId, tick, onChanged }: ServiceViewProps) {
           リポジトリ: {s.repo ?? UNSET}、担当: {s.staffId === null ? UNSET : byLabel(s.staffId)}
         </p>
       </header>
-      {NEXT_STAGES[s.stage].length > 0 ? (
-        <Part title="段階を移す">
-          <StageActions key={s.stage} service={s} onMoved={onChanged} />
-        </Part>
-      ) : null}
+      <Part title="進み具合">
+        <StageTrack stage={s.stage} />
+        {NEXT_STAGES[s.stage].length > 0 ? <StageActions key={s.stage} service={s} onMoved={onChanged} /> : null}
+      </Part>
       <Tabs
         label={`${s.name}の様子`}
         defaultValue="state"

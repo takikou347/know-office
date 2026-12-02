@@ -52,7 +52,7 @@ export async function addIdea(page: Page, title: string): Promise<string> {
  */
 export async function move(page: Page, button: string, reason: string): Promise<void> {
   const main = page.getByRole("main");
-  await main.getByRole("combobox", { name: "移す理由" }).click();
+  await main.getByRole("combobox", { name: "決めた理由" }).click();
   const preset = page.getByRole("option", { name: reason, exact: true });
   if ((await preset.count()) > 0) {
     await preset.click();
@@ -96,8 +96,8 @@ export async function prototypeService(page: Page, repo: string, title: string):
   const id = await addIdea(page, title);
   const main = page.getByRole("main");
   await move(page, "検討に進める", "調べる");
-  await expect(main.getByRole("combobox", { name: "移す先" })).toHaveText(/作ると決める/);
-  await choose(page, "移す先", "作ると決める");
+  await expect(main.getByRole("combobox", { name: "次の段階" })).toHaveText(/作ると決める/);
+  await choose(page, "次の段階", "作ると決める");
   await choose(page, "リポジトリ", repo);
   await move(page, "作ると決める", "作る");
   await expect(main.getByText(`リポジトリ: ${repo}、担当: 開発担当`)).toBeVisible();

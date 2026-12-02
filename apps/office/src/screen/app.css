@@ -252,3 +252,142 @@
 .ko-month {
   max-inline-size: 16rem;
 }
+
+/* サービスの進み具合: 5 つの段階を線でつないで左から並べ、済んだ段階に印、今の段階を強く出す。狭い幅では名前を折り返す (pages/services/StageTrack.tsx) */
+.ko-stage {
+  /* 点の大きさ。線の高さと長さもここから出す */
+  --ko-stage-dot: calc(var(--font-size-1) * 2.2);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ko-stage__track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ko-stage__step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+/* 前の段階からの線。点の真ん中の高さで、前の点の右から今の点の左までつなぐ */
+.ko-stage__step + .ko-stage__step::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--ko-stage-dot) / 2 - 1px);
+  inset-inline: calc(-50% + var(--ko-stage-dot) / 2 + var(--space-1)) calc(50% + var(--ko-stage-dot) / 2 + var(--space-1));
+  block-size: 2px;
+  background: var(--color-line);
+}
+
+.ko-stage__step:is([data-state="done"], [data-state="now"])::before {
+  background: var(--color-primary);
+}
+
+.ko-stage__dot {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--ko-stage-dot);
+  block-size: var(--ko-stage-dot);
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: var(--font-size-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.ko-stage__step[data-state="done"] .ko-stage__dot {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.ko-stage__step[data-state="now"] {
+  color: var(--color-text);
+  font-weight: var(--font-weight-strong);
+}
+
+.ko-stage__step[data-state="now"] .ko-stage__dot {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-primary) 20%, transparent);
+}
+
+/* 流れの外に出た時は、どの段階も今にせず、点を沈んだ面の色にする。文字は薄めず読めるままにする */
+.ko-stage__track[data-ended] .ko-stage__dot {
+  border-style: dashed;
+  background: var(--color-surface-2);
+}
+
+.ko-stage__ended {
+  margin: 0;
+}
+
+.ko-stage__name {
+  font-size: var(--font-size-2);
+  overflow-wrap: anywhere;
+}
+
+.ko-stage__guide,
+.ko-stage__result {
+  margin: 0;
+}
+
+.ko-stage__result {
+  color: var(--color-text-muted);
+}
+
+.ko-panel__title {
+  margin: 0;
+  font-size: var(--font-size-3);
+}
+
+/* 数の無い札: 「データがありません」を数の大きさで出さず、補足の大きさにする (pages/services/ServiceStatusView.tsx) */
+.ko-stat-empty .ki-stat__num {
+  font-size: var(--font-size-3);
+  font-weight: normal;
+}
+
+/* 会話の発言は、社員とオーナーの改行をそのまま出す (pages/staff/Talk.tsx) */
+.ko-chat .ki-convo__bubble {
+  white-space: pre-wrap;
+}
+
+/* カードの題は 2 行までにし、長い名前で並びの高さがそろわなくなるのを抑える。全文は開いた先の画面に出る */
+.ko-cards .ki-card__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* 畳んだ続き: 済んだ仕事など、ふだん見ない物を下に畳む (pages/staff/TaskDetail.tsx) */
+.ko-more > summary {
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.ko-more[open] > summary {
+  margin-block-end: var(--space-2);
+}
+
+/* 補いの短い文。一覧の数の上限などを、本文より控えめに出す */
+.ko-muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2);
+}

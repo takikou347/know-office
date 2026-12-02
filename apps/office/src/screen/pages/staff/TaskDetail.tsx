@@ -9,6 +9,9 @@ import { Part } from "../../parts/section.tsx";
 import { NODE_STATUSES, taskHref } from "../../parts/tasks.ts";
 import { ReviewPage } from "./ReviewPage.tsx";
 
+/** 畳んで下に置く、手を離れたタスクの状態 */
+const CLOSED: readonly NodeTree["status"][] = ["done", "dropped"];
+
 /** 1 度に読むタスクの数 */
 const TASK_PAGE = "100";
 
@@ -27,19 +30,33 @@ export function TaskPile({ staff }: TaskPileProps) {
   const loaded = useLoad(z.array(NodeTree), (a) => a.api.v1.nodes.$get({ query: { assignee: staff.id, limit: TASK_PAGE } }), tick);
   if (loaded.state === "failed") return <FailedAlert title="仕事を読めませんでした" failure={loaded} />;
   const tasks = loaded.state === "ok" ? loaded.data : [];
+  // 手を付ける物を上に出し、済んだ物と取りやめた物は畳んで下に置く。数が増えても今の仕事が埋もれない
+  const open = tasks.filter((t) => !CLOSED.includes(t.status));
+  const closed = tasks.filter((t) => CLOSED.includes(t.status));
+  const itemsOf = (list: NodeTree[]) =>
+    list.map((t) => ({
+      id: t.id,
+      title: t.title,
+      href: taskHref(staff.id, t.id),
+      meta: <Status kind={NODE_STATUSES[t.status].kind} label={NODE_STATUSES[t.status].label} />,
+    }));
   return (
-    <List
-      label={`${staff.role}の仕事`}
-      state={loaded.state === "loading" ? "loading" : (tasks.length === 0 ? "empty" : "ready")}
-      loadingText="仕事を読んでいます"
-      emptyText="仕事は無い"
-      items={tasks.map((t) => ({
-        id: t.id,
-        title: t.title,
-        href: taskHref(staff.id, t.id),
-        meta: <Status kind={NODE_STATUSES[t.status].kind} label={NODE_STATUSES[t.status].label} />,
-      }))}
-    />
+    <Stack gap={3}>
+      <List
+        label={`${staff.role}の仕事`}
+        state={loaded.state === "loading" ? "loading" : (open.length === 0 ? "empty" : "ready")}
+        loadingText="仕事を読んでいます"
+        emptyText="今の仕事はありません"
+        items={itemsOf(open)}
+      />
+      {closed.length > 0 ? (
+        <details className="ko-more">
+          <summary>済んだ仕事と取りやめた仕事 ({closed.length} 件)</summary>
+          <List label={`${staff.role}の済んだ仕事`} items={itemsOf(closed)} />
+        </details>
+      ) : null}
+      {tasks.length >= Number(TASK_PAGE) ? <p className="ko-muted">仕事は {TASK_PAGE} 件までを出しています</p> : null}
+    </Stack>
   );
 }
 

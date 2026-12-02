@@ -1,4 +1,4 @@
-// 手元で起こした画面 (pnpm local か pnpm local:demo) を、スマートフォン、iPad、パソコンの幅で全部開き、横のはみ出し、画面のエラー、ゲートウェイの 5xx を確かめて、画像を残す (pnpm local:check)
+// 手元で起こした画面 (pnpm local:demo か pnpm local:stress) を、1 つの物の画面も含めてスマートフォン、iPad、パソコンの幅で全部開き、横のはみ出し、画面のエラー、ゲートウェイの 5xx を確かめて、画像を残す (pnpm local:check)
 import { type Browser, type BrowserContextOptions, chromium, devices } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -12,6 +12,16 @@ const OUT = join(import.meta.dirname, "..", ".wrangler", "local-check");
 const SETTLE_MS = 1500;
 /** 中身の枠の高さに合わせて撮る時の、画像の高さの上限 (ピクセル) */
 const MAX_SHOT_HEIGHT = 8000;
+
+/** 切り替えに無い、1 つの物の画面と深い画面。デモのデータ (pnpm local:demo) にある物を開き、上の帯の題で読み終えを待つ */
+const DEEP_PAGES = [
+  { path: "/staff/builder", label: "社員", name: "staff-builder" },
+  { path: "/staff/builder?tab=tasks", label: "社員", name: "staff-builder-tasks" },
+  { path: "/staff/builder?tab=attendance", label: "社員", name: "staff-builder-attendance" },
+  { path: "/staff?view=org", label: "社員", name: "staff-org" },
+  { path: "/services/019a7b00-0000-7000-8000-0000000000f4", label: "アイデアとサービス", name: "services-sample-app" },
+  { path: "/approvals", label: "承認", name: "approvals" },
+] as const;
 
 /** 確かめる端末。オーナーが読むスマートフォンと iPad と、パソコンの幅 */
 const WIDTHS = [
@@ -50,19 +60,19 @@ async function checkWidth(browser: Browser, width: (typeof WIDTHS)[number], stor
   });
   mkdirSync(join(OUT, width.name), { recursive: true });
   const viewport = page.viewportSize() ?? { width: 1280, height: 800 };
-  for (const screen of screens) {
-    path = screen.path;
+  const pages = [...screens.map((s) => ({ path: s.path, label: s.label, name: s.path === "/" ? "home" : s.path.slice(1) })), ...DEEP_PAGES];
+  for (const target of pages) {
+    path = target.path;
     // 配信の口が開いたままなので networkidle にはならない。題が出るのを待つ
-    await page.goto(screen.path);
-    await page.getByRole("heading", { level: 1, name: screen.label }).waitFor();
+    await page.goto(target.path);
+    await page.getByRole("heading", { level: 1, name: target.label }).waitFor();
     await page.waitForTimeout(SETTLE_MS);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (overflow > 0) found.push({ width: width.name, path, problem: `横に ${String(overflow)}px はみ出す` });
     // 中身は AppShell の中の枠で巻くので、全体を撮るには画面の高さを中身に合わせる
     const height = await page.evaluate(() => Math.max(...[...document.querySelectorAll("*")].map((e) => e.scrollHeight)));
     await page.setViewportSize({ width: viewport.width, height: Math.min(height, MAX_SHOT_HEIGHT) });
-    const name = screen.path === "/" ? "home" : screen.path.slice(1);
-    await page.screenshot({ path: join(OUT, width.name, `${name}.png`), fullPage: true });
+    await page.screenshot({ path: join(OUT, width.name, `${target.name}.png`), fullPage: true });
     await page.setViewportSize(viewport);
   }
   await context.close();
@@ -104,7 +114,7 @@ async function main(): Promise<number> {
     await browser.close();
   }
   for (const f of found) process.stdout.write(`NG  ${f.width} ${f.path}  ${f.problem}\n`);
-  process.stdout.write(`${String(screens.length)} 画面 x ${String(WIDTHS.length)} 幅を確かめ、${String(found.length)} 件見つけた。画像は ${OUT}\n`);
+  process.stdout.write(`${String(screens.length + DEEP_PAGES.length)} 画面 x ${String(WIDTHS.length)} 幅を確かめ、${String(found.length)} 件見つけた。画像は ${OUT}\n`);
   return found.length;
 }
 

@@ -20,6 +20,7 @@ Docker も Cloudflare のアカウントも要らない。Node.js 22 (`.nvmrc`) 
 ```sh
 git pull
 pnpm local:demo        # 依存を入れ、手元の D1 にデモを置いて http://localhost:5173 に起こす
+pnpm local:stress      # データが多い時と文字が長い時を見る時は、local:demo の代わりにこれで起こす
 pnpm local:check       # 別の端末で。全部の画面をスマートフォン、iPad、パソコンの幅で開いて確かめる
 ```
 
@@ -29,7 +30,8 @@ pnpm local:check       # 別の端末で。全部の画面をスマートフォ�
 | --- | --- |
 | `pnpm local` | 依存を入れ、手元の D1 にマイグレーションを流して起こす。データは社員 3 人だけの空から始まる |
 | `pnpm local:demo` | 上に加えて、勤怠、目標とタスク、承認待ちとレビュー待ちのタスク、運用中のサービス、通知を置き、流した日までの 14 日分の勤怠と Claude API の費用を足す (`e2e/seed.sql`、`dev/demo.sql`、`dev/demo-recent.ts`)。何度流しても重ならない |
-| `pnpm local:check` | 起こした画面を 8 つとも 3 つの幅で開き、横のはみ出し、画面のエラー、ゲートウェイの 5xx を出し、画像を `apps/office/.wrangler/local-check/` に残す。見つけたら 1 で終わる |
+| `pnpm local:stress` | `local:demo` に加えて、タスク 40 件、会話 30 件、サービス 12 件、承認 6 件を、長い題と区切りの無い長い文字を混ぜて足す (`dev/demo-stress.ts`)。データが多い時と文字が長い時の崩れを確かめる |
+| `pnpm local:check` | 起こした画面を 8 つとも、社員 1 人、タスク、勤怠、組織図、1 つのサービス、承認の画面と一緒に 3 つの幅で開き、横のはみ出し、画面のエラー、ゲートウェイの 5xx を出し、画像を `apps/office/.wrangler/local-check/` に残す。見つけたら 1 で終わる |
 | `pnpm local:reset` | 手元のデータを消す。先に Ctrl+C で止めてから流す。次の `pnpm local` で空に戻る |
 
 - ログイン、GitHub、Claude API、Cloudflare の数は `apps/office/dev/` の代わりの物が受ける。開くとオーナーとしてログインした形になり、外へは何も送らず費用も出ない。社員への言葉には代わりの Claude が答える

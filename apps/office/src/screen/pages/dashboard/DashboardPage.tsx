@@ -1,6 +1,6 @@
 // ホーム。承認を待つ物をその場で決め、今日のタスク、今月の費用と日ごとの推移、動いているサービスの数値を入口の /dashboard から 1 回で読み、配信の印で読み直す。承認は承認の一覧から読む (API の records と settings)
 import { type Approval, Dashboard, type HomeService, type OwnerReview } from "@know-office/core";
-import { Alert, Chart, Grid, Link, List, Stack, Stat, Table } from "knowidea-ui";
+import { Alert, Chart, Grid, Link, Stack, Stat, Table } from "knowidea-ui";
 import { useState } from "react";
 import { useLiveTick } from "../../parts/live.tsx";
 import { FailedAlert, type Loaded, useLoad } from "../../parts/load.tsx";
@@ -14,9 +14,10 @@ import { labelOf } from "@know-office/core/master/master";
 import { SERVICE_STAGES } from "@know-office/core/master/service-stages";
 import { dollars } from "../services/labels.ts";
 import { OwnerReviewCard } from "./OwnerReviewCard.tsx";
+import { TodayTasks } from "./today-tasks.tsx";
 
 /** ホームでその場で決められる件数。残りは承認の一覧で決める */
-export const HOME_WAITING_SHOWN = 5;
+export const HOME_WAITING_SHOWN = 3;
 
 /**
  * サービスの種類ごとの数値を 1 行の文にする
@@ -87,6 +88,7 @@ export function DashboardPage() {
     refresh();
   };
 
+  const waitingCount = pending.state === "ok" && reviews.state === "ok" ? pending.data.length + reviews.data.length : 0;
   const waitingBody = () => {
     if (pending.state === "loading" || reviews.state === "loading") return <p role="status">承認を待つ物を読んでいます</p>;
     if (pending.state === "failed") return <FailedAlert title="承認を待つ物を読めませんでした" failure={pending} />;
@@ -127,21 +129,20 @@ export function DashboardPage() {
             ) : null}
             {waitingBody()}
             <Link href="/approvals" standalone>
-              すべて見る
+              {waitingCount > HOME_WAITING_SHOWN ? `すべて見る (${String(waitingCount)} 件)` : "すべて見る"}
             </Link>
           </Stack>
         </Part>
         {data ? (
           <Part title="今日のタスク">
-            <List
-              label="今日のタスク"
-              items={data.todayTasks.map((t) => ({
+            <TodayTasks
+              tasks={data.todayTasks}
+              toItem={(t) => ({
                 id: t.id,
                 title: t.title,
                 href: t.assignee === null ? undefined : taskHref(t.assignee, t.id),
                 meta: `${roleOf(t.assignee)}、${NODE_STATUSES[t.status].label}`,
-              }))}
-              emptyText="今日のタスクはありません"
+              })}
             />
           </Part>
         ) : null}

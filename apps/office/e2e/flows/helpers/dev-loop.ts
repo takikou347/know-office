@@ -52,8 +52,8 @@ export async function prototypeService(page: Page, label = "Issue の案"): Prom
   const serviceId = await addIdea(page, title);
   const main = page.getByRole("main");
   await move(page, "検討に進める", "調べる価値がある");
-  await expect(main.getByRole("combobox", { name: "移す先" })).toHaveText(/作ると決める/);
-  await choose(page, "移す先", "作ると決める");
+  await expect(main.getByRole("combobox", { name: "次の段階" })).toHaveText(/作ると決める/);
+  await choose(page, "次の段階", "作ると決める");
   await choose(page, "リポジトリ", REPO);
   await move(page, "作ると決める", "作る");
   await expect(main.getByText(`リポジトリ: ${REPO}、担当: 開発担当`)).toBeVisible();

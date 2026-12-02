@@ -25,8 +25,8 @@ test("設計書のリポジトリを選んで試作に進める", async ({ page 
   await addIdea(page, title);
   const main = page.getByRole("main");
   await move(page, "検討に進める", "調べる価値がある");
-  await expect(main.getByRole("combobox", { name: "移す先" })).toHaveText(/作ると決める/);
-  await choose(page, "移す先", "作ると決める");
+  await expect(main.getByRole("combobox", { name: "次の段階" })).toHaveText(/作ると決める/);
+  await choose(page, "次の段階", "作ると決める");
   // サービスのリポジトリは、非公開の設計書のリポジトリとは別の物から選ぶ
   await choose(page, "リポジトリ", REPO);
   await move(page, "作ると決める", "作る");
@@ -142,8 +142,10 @@ test.describe("タスクの繰り返し", () => {
           .toEqual({ state: "closed", state_reason: "completed" });
         expect((await status()).status).toBe("done");
         // 画面のタスクが完了になっている
+        // 済んだ仕事は畳んだ所にあるので、開いてから探す
         await page.goto("/staff/builder?tab=tasks");
-        const row = page.getByRole("main").locator("li", { hasText: `#${String(issue)} 動画を作る` }).first();
+        await page.getByRole("main").getByText(/^済んだ仕事と取りやめた仕事/).click();
+        const row = page.getByRole("list", { name: "開発担当の済んだ仕事" }).locator("li", { hasText: `#${String(issue)} 動画を作る` }).first();
         await expect(row).toBeVisible();
         await expect(row.getByText("完了", { exact: true })).toBeVisible();
       } finally {

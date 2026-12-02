@@ -7,7 +7,7 @@ describe("段階ごとのオーナーの判断", () => {
   describe("段階を移せなかった時の表示", () => {
     it("conflict の説明 (足りない条件) を出す", () => {
       const html = renderToString(<MoveFailure failure={{ code: "conflict", traceId: "t1", detail: "デプロイの条件を満たしていない。足りない条件: reviewer (レビュー担当が既定のブランチの先のコミットを承認していない)" }} />);
-      expect(html).toContain("段階を移せませんでした");
+      expect(html).toContain("次の段階に進められませんでした");
       expect(html).toContain("足りない条件: reviewer");
       // 読み上げる Alert の中に入っている
       expect(html).toMatch(/role="alert"[^]*足りない条件: reviewer/);

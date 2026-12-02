@@ -1,4 +1,4 @@
-// サービスの段階を移す欄。移れる先と理由を選んで送る。選び肢に無い理由だけを書く。作ると決める時は担当の社員と、GitHub の触れるリポジトリを選ぶ (サービスと拡張の 3.1)
+// サービスを次の段階に進める欄。次の段階と決めた理由を選び、進めると何が起きるかを見てから送る。選び肢に無い理由だけを書く。作ると決める時は担当の社員と、GitHub の触れるリポジトリを選ぶ (サービスと拡張の 3.1)
 import { optionsOf } from "@know-office/core/master/master";
 import { SERVICE_MOVE_REASONS } from "@know-office/core/master/service-move-reasons";
 import { AdvanceInput, NEXT_STAGES, Repo, type ServiceCard, ServiceStage, StaffId } from "@know-office/core";
@@ -8,7 +8,7 @@ import { z } from "zod";
 import { ApiContext } from "../../api.ts";
 import { type Failed, FailedAlert, send, useLoad } from "../../parts/load.tsx";
 import { useStaffOptions } from "../../parts/staff-list.ts";
-import { MOVE_LABEL, OTHER_REASON } from "./labels.ts";
+import { MOVE_LABEL, MOVE_RESULT, OTHER_REASON } from "./labels.ts";
 
 interface RepoPickerProps {
   /** 選んでいるリポジトリ */
@@ -52,7 +52,7 @@ export interface StageActionsProps {
   onMoved: () => void;
 }
 
-/** 段階を移す欄。移れる先が無ければ出さない */
+/** 次の段階に進める欄。進める先が無ければ出さない */
 export function StageActions({ service, onMoved }: StageActionsProps) {
   const api = useContext(ApiContext);
   const next = NEXT_STAGES[service.stage];
@@ -70,7 +70,7 @@ export function StageActions({ service, onMoved }: StageActionsProps) {
 
   const prototype = to === "prototype";
   const reasons: string[] = to === null ? [] : SERVICE_MOVE_REASONS[to].map((r) => r.value);
-  // 移す先を変えると、前の先の理由は合わないので選び直す
+  // 次の段階を変えると、前の段階の理由は合わないので選び直す
   const picked = choice !== null && (choice === OTHER_REASON || reasons.includes(choice)) ? choice : (reasons[0] ?? OTHER_REASON);
   const reason = picked === OTHER_REASON ? written : picked;
   const input = AdvanceInput.safeParse({ to, reason: reason.trim(), ...(prototype ? { staffId, repo: repo ?? undefined } : {}) });
@@ -92,10 +92,11 @@ export function StageActions({ service, onMoved }: StageActionsProps) {
 
   return (
     <Stack gap={3} className="ko-panel">
+      <h3 className="ko-panel__title">次にすること</h3>
       <div className="ko-fields">
-        <Field label="移す先">
+        <Field label="次の段階">
           <Select
-            aria-label="移す先"
+            aria-label="次の段階"
             value={to}
             options={next.map((s) => ({ value: s, label: MOVE_LABEL[s] }))}
             onValueChange={(v) => {
@@ -120,11 +121,12 @@ export function StageActions({ service, onMoved }: StageActionsProps) {
             <RepoPicker value={repo} onChange={setRepo} serviceId={service.id} />
           </>
         ) : null}
-        <Field label="移す理由">
-          <Select aria-label="移す理由" value={picked} options={[...(to === null ? [] : optionsOf(SERVICE_MOVE_REASONS[to])), { value: OTHER_REASON, label: "その他" }]} onValueChange={(v) => setChoice(v)} />
+        <Field label="決めた理由">
+          <Select aria-label="決めた理由" value={picked} options={[...(to === null ? [] : optionsOf(SERVICE_MOVE_REASONS[to])), { value: OTHER_REASON, label: "その他" }]} onValueChange={(v) => setChoice(v)} />
         </Field>
         {picked === OTHER_REASON ? <TextField label="理由を書く" value={written} maxLength={2000} onChange={(e) => setWritten(e.target.value)} /> : null}
       </div>
+      {to !== null && to !== "idea" ? <p className="ko-stage__result">{MOVE_RESULT[to]}</p> : null}
       <Stack direction="row" gap={2} justify="end">
         <Button variant={to === "dropped" || to === "closed" ? "danger" : "primary"} loading={busy} disabled={!input.success} onClick={() => void move()}>
           {to ? MOVE_LABEL[to] : "移す"}
@@ -142,5 +144,5 @@ interface MoveFailureProps {
 
 /** 段階を移せなかった事を出す。決まりで断った refused は入口が返した説明 (足りない条件、重なる名前) を出し、ほかで変わった conflict にも説明を添える */
 export function MoveFailure({ failure }: MoveFailureProps) {
-  return <FailedAlert title="段階を移せませんでした" failure={failure} withDetail={failure.code === "conflict"} />;
+  return <FailedAlert title="次の段階に進められませんでした" failure={failure} withDetail={failure.code === "conflict"} />;
 }

@@ -1,4 +1,4 @@
-// スマートフォンと iPad で読みやすくする形の確かめ。設定の目次、ホームの数の札と下の切り替えを 1 行に収める事、組織図の説明文を開いて読む事、一覧と 1 つの物の画面を分ける事、会話の入力を流れの下に置く事
+// スマートフォンと iPad で読みやすくする形の確かめ。設定の目次、ホームの数の札と下の切り替えを 1 行に収める事、組織図の説明文を開いて読む事、一覧と 1 つの物の画面を分ける事、会話の入力を流れの下に置く事、サービスの進み具合、済んだ仕事を畳む事
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test.ts";
 
@@ -119,5 +119,30 @@ test.describe("画面の一覧", () => {
     expect(Math.abs((sendBox?.y ?? 0) + (sendBox?.height ?? 0) / 2 - ((scopeBox?.y ?? 0) + (scopeBox?.height ?? 0) / 2))).toBeLessThan(4);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("サービスの進み具合と次にすることを出す", async ({ page }) => {
+    await page.goto("/services/00000000-0000-7000-8000-000000000101");
+    const main = page.getByRole("main");
+    // 5 つの段階を並べ、今の段階に印を付け、その説明を添える
+    const track = main.getByRole("list", { name: "進み具合" });
+    await expect(track.getByRole("listitem")).toHaveCount(5);
+    const now = track.locator('[aria-current="step"]');
+    await expect(now).toHaveCount(1);
+    const stage = (await now.locator(".ko-stage__name").innerText()).trim();
+    await expect(main.getByText(`今は「${stage}」`)).toBeVisible();
+    // 次の段階を選ぶと、進めると何が起きるかを送る前に出す
+    await expect(main.getByRole("heading", { level: 3, name: "次にすること" })).toBeVisible();
+    await expect(main.getByRole("combobox", { name: "次の段階" })).toBeVisible();
+    await expect(main.locator(".ko-stage__result")).not.toBeEmpty();
+  });
+
+  test("済んだ仕事を畳んで下に置く", async ({ page }) => {
+    await page.goto("/staff/builder?tab=tasks");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("list", { name: "開発担当の仕事" })).toBeVisible();
+    await expect(main.getByRole("list", { name: "開発担当の仕事" }).getByText("勤怠の表の画面を作る")).toHaveCount(0);
+    await main.getByText(/^済んだ仕事と取りやめた仕事/).click();
+    await expect(main.getByRole("list", { name: "開発担当の済んだ仕事" }).getByRole("link", { name: /勤怠の表の画面を作る/ })).toBeVisible();
   });
 });

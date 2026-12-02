@@ -75,8 +75,8 @@ async function deployableService(page: Page, owner: boolean): Promise<number> {
   await addIdea(page, `デプロイする案 ${crypto.randomUUID().slice(0, 8)}`);
   const main = page.getByRole("main");
   await move(page, "検討に進める", "調べる");
-  await expect(main.getByRole("combobox", { name: "移す先" })).toHaveText(/作ると決める/);
-  await choose(page, "移す先", "作ると決める");
+  await expect(main.getByRole("combobox", { name: "次の段階" })).toHaveText(/作ると決める/);
+  await choose(page, "次の段階", "作ると決める");
   await choose(page, "リポジトリ", REPO);
   await move(page, "作ると決める", "作る");
   await expect(main.getByText(`リポジトリ: ${REPO}、担当: 開発担当`)).toBeVisible();
@@ -148,7 +148,7 @@ test("案を足し、検討して元の案をたどり、リポジトリを選�
 
   await move(page, "検討に進める", "調べる価値がある");
   // 検討の段階では、次に移せる先が作ると決める事になる
-  await expect(main.getByRole("combobox", { name: "移す先" })).toHaveText(/作ると決める/);
+  await expect(main.getByRole("combobox", { name: "次の段階" })).toHaveText(/作ると決める/);
   seedStudy(id, "市場は小さいが、手元の作業が減る");
   await page.reload();
   await main.getByRole("tab", { name: "元の案" }).click();
@@ -157,7 +157,7 @@ test("案を足し、検討して元の案をたどり、リポジトリを選�
   await expect(main.getByText("0.00 ドル")).toHaveCount(2);
 
   // 作ると決める時は、代わりの GitHub の触れるリポジトリから選ぶ
-  await choose(page, "移す先", "作ると決める");
+  await choose(page, "次の段階", "作ると決める");
   await choose(page, "リポジトリ", REPO);
   await move(page, "作ると決める", "作る");
   await expect(main.getByText(`リポジトリ: ${REPO}、担当: 開発担当`)).toBeVisible();
@@ -198,10 +198,10 @@ test("案を見送ると、元の案に見送った理由が残る", async ({ pa
   const title = `見送る案 ${crypto.randomUUID().slice(0, 8)}`;
   await addIdea(page, title);
   const main = page.getByRole("main");
-  await choose(page, "移す先", "見送る");
+  await choose(page, "次の段階", "見送る");
   await move(page, "見送る", "今は手が回らない");
   // 見送った案は、それ以上移せない
-  await expect(main.getByLabel("移す理由")).toHaveCount(0);
+  await expect(main.getByLabel("決めた理由")).toHaveCount(0);
   await main.getByRole("tab", { name: "元の案" }).click();
   await expect(main.getByText("今は手が回らない")).toBeVisible();
 });
@@ -215,8 +215,8 @@ test("デプロイの条件がそろわないとサービスにできず、足�
   await addIdea(page, `デプロイの条件の案 ${crypto.randomUUID().slice(0, 8)}`);
   const main = page.getByRole("main");
   await move(page, "検討に進める", "調べる");
-  await expect(main.getByRole("combobox", { name: "移す先" })).toHaveText(/作ると決める/);
-  await choose(page, "移す先", "作ると決める");
+  await expect(main.getByRole("combobox", { name: "次の段階" })).toHaveText(/作ると決める/);
+  await choose(page, "次の段階", "作ると決める");
   await choose(page, "リポジトリ", REPO);
   await move(page, "作ると決める", "作る");
   await expect(main.getByText(`リポジトリ: ${REPO}、担当: 開発担当`)).toBeVisible();
@@ -235,7 +235,7 @@ test("デプロイの条件がそろわないとサービスにできず、足�
   await fakeGitHubRoute(page, `GET /repos/${REPO}/commits/${head}/check-runs`, { total_count: 1, check_runs: [{ name: "verify", status: "in_progress", conclusion: null }] });
   await page.reload();
   await move(page, "サービスにする", "本番に出す");
-  await expect(main.getByText("段階を移せませんでした")).toBeVisible();
+  await expect(main.getByText("次の段階に進められませんでした")).toBeVisible();
   await expect(main.getByText(/足りない条件: checks .*、reviewer /)).toBeVisible();
   // 段階は試作のまま
   await expect(main.getByText(`リポジトリ: ${REPO}、担当: 開発担当`)).toBeVisible();
@@ -247,7 +247,7 @@ test("デプロイの条件がそろわないとサービスにできず、足�
     `INSERT INTO reviews (id, node_id, repo, pr_number, branch, base_sha, head_sha, checks, reviewer_verdict) VALUES ('${crypto.randomUUID()}', '${crypto.randomUUID()}', '${REPO}', 1, 'x', '${"a".repeat(40)}', '${head}', '[]', 'approve')`,
   );
   await main.getByRole("button", { name: "サービスにする" }).click();
-  await expect(main.getByText("段階を移せませんでした")).toHaveCount(0);
+  await expect(main.getByText("次の段階に進められませんでした")).toHaveCount(0);
   await expect(main.getByText("サービス", { exact: true }).first()).toBeVisible();
   await expect(main.getByRole("button", { name: "サービスにする" })).toHaveCount(0);
 });
@@ -361,8 +361,8 @@ test.describe("アイデアから運用までの流れ", () => {
     await addIdea(page, `後から作る案 ${crypto.randomUUID().slice(0, 8)}`);
     const main = page.getByRole("main");
     await move(page, "検討に進める", "調べる");
-    await expect(main.getByRole("combobox", { name: "移す先" })).toHaveText(/作ると決める/);
-    await choose(page, "移す先", "作ると決める");
+    await expect(main.getByRole("combobox", { name: "次の段階" })).toHaveText(/作ると決める/);
+    await choose(page, "次の段階", "作ると決める");
     // 選び欄には、先の案が持つリポジトリと設計書のリポジトリを並べない
     await main.getByRole("combobox", { name: "リポジトリ" }).click();
     await expect(page.getByRole("option", { name: OTHER_REPO, exact: true })).toBeVisible();
@@ -373,14 +373,14 @@ test.describe("アイデアから運用までの流れ", () => {
     // 選んだ後に、先の案が同じリポジトリに移る。作ると決めると、ほかで変わったとは言わずに重なる名前を出す
     seedMain(`UPDATE services SET repo = '${OTHER_REPO}' WHERE id = '${first}'`);
     await move(page, "作ると決める", "作る");
-    const refused = main.getByRole("alert").filter({ hasText: "段階を移せませんでした" });
+    const refused = main.getByRole("alert").filter({ hasText: "次の段階に進められませんでした" });
     await expect(refused).toContainText("同じ名前 (knowidea-ui) のリポジトリを持つサービス");
     await expect(refused).toContainText("名前の違うリポジトリを選ぶ");
     await expect(refused).not.toContainText("ほかの所で先に変わりました");
     await expect(refused).toContainText("問い合わせの番号");
     // 段階は検討のまま。読み直した選び欄には、移った先のリポジトリが並ばない
     await page.reload();
-    await choose(page, "移す先", "作ると決める");
+    await choose(page, "次の段階", "作ると決める");
     await main.getByRole("combobox", { name: "リポジトリ" }).click();
     await expect(page.getByRole("option", { name: REPO, exact: true })).toBeVisible();
     await expect(page.getByRole("option", { name: OTHER_REPO, exact: true })).toHaveCount(0);
