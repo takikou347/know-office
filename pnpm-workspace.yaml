@@ -9,6 +9,9 @@ ignoredBuiltDependencies:
 # drizzle-kit の中の @esbuild-kit が引く esbuild 0.18 には開発サーバーの脆弱性 (GHSA-67mh-4wv8-2f99) があるので、直った版にそろえる
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.12
+  # claude-agent-sdk が引く cross-spawn 7.0 には Windows のコマンドの差し込み (GHSA-ghv9-86vm-4v8m)、miniflare が引く ws 8.22 までには pong のメモリの使い切り (GHSA-37g9-w4hg-h9qr) があるので、直った版にそろえる
+  "cross-spawn@>=7.0.0 <7.1.0": 7.1.2
+  "ws@>=8.0.0 <8.23.0": 8.23.1
 # 直した版がまだ無い弱点で、使い方で届かない物だけを、訳と期限を付けて pnpm audit で見ない。期限は scripts/ci.test.ts が確かめ、過ぎたら落ちる
 auditConfig:
   ignoreGhsas:
