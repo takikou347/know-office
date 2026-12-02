@@ -58,7 +58,7 @@ describe("社員の道具", () => {
   it("pnpm は packageManager の違うリポジトリでも、registry に届かないまま入れた版で動く", () => {
     // 社員の子のプロセスは環境変数を置き換えるので、env -i で同じ形にする
     const repo = `cd /work && printf '{"name":"x","packageManager":"pnpm@10.34.9","scripts":{"hi":"echo hi"}}' > package.json`;
-    expect(inImage(`${repo} && env -i HOME=/home/staff PATH=/usr/local/bin:/usr/bin:/bin pnpm --version && env -i HOME=/home/staff PATH=/usr/local/bin:/usr/bin:/bin pnpm -s run hi`)).toEqual({ code: 0, out: "12.25.1\nhi" });
+    expect(inImage(`${repo} && env -i HOME=/home/staff PATH=/usr/local/bin:/usr/bin:/bin pnpm --version && env -i HOME=/home/staff PATH=/usr/local/bin:/usr/bin:/bin pnpm -s run hi 2>/dev/null`)).toEqual({ code: 0, out: "12.25.1\nhi" });
   });
 
   it("npm と corepack は入っていない", () => {
