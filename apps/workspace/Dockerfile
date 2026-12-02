@@ -5,7 +5,9 @@ FROM node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc
 # 社員は root でない staff (uid 10001) で動く。Debian の staff の組は /usr/local に書ける事があるので、組は別の office にする
 # エディタの補完の tsc は、社員ともサーバーとも違う lsp (uid 10002) で動く (src/lsp-tsc.ts)。社員の作業 (/work とホーム) と両方のプロセスに触れない
 # サーバーは root で動き、SDK の子のプロセスだけを staff に落とす (src/spawn.ts)。社員はサーバーの環境、メモリ、8080 番に触れない
+# 固定した digest の後に出た Debian の弱点の直し (zlib、zstd、pam など) を、作る時に入れる
 RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
   && apt-get install -y --no-install-recommends git ripgrep ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
   && npm install -g npm@12.2.2 pnpm@10.34.9 \
