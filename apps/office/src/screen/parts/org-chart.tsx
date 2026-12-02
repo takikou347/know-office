@@ -66,9 +66,9 @@ function Person({ person, people, reload }: { person: OrgStaff; people: OrgStaff
   const reports = people.filter((p) => p.bossId === person.id);
   return (
     <li>
-      <Stack gap={2}>
-        <p>
-          <strong>{person.role}</strong> {labelOf(MODELS, person.model)}
+      <Stack gap={1} className="ko-org__card">
+        <p className="ko-org__name">
+          <strong>{person.role}</strong> <span>{labelOf(MODELS, person.model)}</span>
         </p>
         {/* 説明文は長く、スマートフォンでは組織図の形が見えなくなるので、開いた時だけ出す */}
         {editing ? (

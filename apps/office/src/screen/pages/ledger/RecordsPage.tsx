@@ -112,6 +112,7 @@ export function RecordsPage({ query }: RecordsPageProps) {
       )}
       <Stack gap={3}>
         <Select
+          className="ko-month"
           aria-label="見る月"
           value={month}
           options={months.map((m) => ({ value: m, label: monthLabel(m) }))}

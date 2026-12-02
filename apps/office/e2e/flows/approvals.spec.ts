@@ -81,7 +81,7 @@ test.describe("組織図", () => {
     await expect(part(page, "承認を待つ物").getByText("承認を待つ物は無い")).toBeVisible();
 
     // 社員の画面の組織図に、変わった役が出る
-    await page.goto("/staff");
+    await page.goto("/staff?view=org");
     await expect(page.getByRole("list", { name: "組織図" }).getByText("開発と運用の担当", { exact: true })).toBeVisible();
   });
 
@@ -92,7 +92,7 @@ test.describe("組織図", () => {
     await decide(page, item, "承認する", "記録として認める");
     await expect(part(page, "承認を待つ物").getByText("承認を待つ物は無い")).toBeVisible();
 
-    await page.goto("/staff");
+    await page.goto("/staff?view=org");
     await expect(page.getByRole("list", { name: "組織図" }).getByText("社長", { exact: true })).toBeVisible();
     await expect(page.getByRole("list", { name: "組織図" }).getByText("デザイン担当", { exact: true })).toHaveCount(0);
   });

@@ -11,7 +11,7 @@ export interface SectionProps {
 export function Section({ children }: SectionProps) {
   return (
     <Container size="lg">
-      <Stack gap={6} style={{ paddingBlock: "var(--space-5)" }}>
+      <Stack gap={5} style={{ paddingBlock: "var(--space-5)" }}>
         {children}
       </Stack>
     </Container>
@@ -31,7 +31,7 @@ export interface PartProps {
 export function Part({ title, id, children }: PartProps) {
   return (
     <Stack as="section" gap={3} {...(id ? { id } : {})}>
-      <h2>{title}</h2>
+      <h2 className="ko-part__title">{title}</h2>
       {children}
     </Stack>
   );

@@ -1,7 +1,7 @@
 // 社員との会話。入口から新しい順に読んで古い順に並べ、配信で届いた発言を足し、オーナーの言葉を送り、社員に渡ったかと社長のタスクにしたかを出す (社員と自動の 3.7、社員が考えるの 3.9、タスクとレビューの 3.1 の 7)
 import { Message, type MessageDelivery, type MessageOrder, type SkippedOrder, type StaffOverview } from "@know-office/core";
-import { Badge, Button, Conversation, Field, Link, Select, Stack, TextField } from "knowidea-ui";
-import { useContext, useState } from "react";
+import { Badge, Button, Conversation, Link, Select, TextField } from "knowidea-ui";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { ApiContext } from "../../api.ts";
 import { jstTime } from "../../format.ts";
@@ -92,36 +92,68 @@ export function Talk({ staff }: TalkProps) {
     setText("");
   };
   return (
-    <Stack gap={3}>
-      <Conversation
-        label={`${staff.role}との会話`}
-        messages={shown.map((m) => ({
-          id: m.id,
-          from: m.sender === "owner" ? "self" : "other",
-          author: m.sender === "owner" ? "オーナー" : staff.role,
-          time: m.at,
-          timeLabel: jstTime(m.at),
-          body: m.sender === "owner" ? <OwnerBody staff={staff} body={m.body} delivery={delivered.get(m.id) ?? (m.delivery === null ? null : { via: m.delivery, taskId: m.taskId })} orders={m.orders} /> : m.body,
-        }))}
-        empty={<p>まだ話していない</p>}
-      />
-      <TextField
-        label={`${staff.role}への言葉`}
-        hint={talkHint(staff)}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        multiline
-      />
-      <Field label="頼みを入れる所" hint="サービスの頼みは、そのサービスのタスクになります">
-        <Select aria-label="頼みを入れる所" options={[{ value: OFFICE, label: "office 全体" }, ...services.map((x) => ({ value: x.id, label: x.name }))]} value={scope} onValueChange={(v) => setScope(v ?? OFFICE)} />
-      </Field>
-      <Stack direction="row" gap={2} justify="end">
-        <Button loading={busy} disabled={busy || text.trim() === ""} onClick={() => void submit()}>
-          送る
-        </Button>
-      </Stack>
-      {failure ? <FailedAlert title="言葉を送れませんでした" failure={failure} /> : null}
-    </Stack>
+    <section className="ko-chat" aria-label={`${staff.role}とのやり取り`}>
+      <ChatLog count={shown.length}>
+        <Conversation
+          label={`${staff.role}との会話`}
+          messages={shown.map((m) => ({
+            id: m.id,
+            from: m.sender === "owner" ? "self" : "other",
+            author: m.sender === "owner" ? "オーナー" : staff.role,
+            time: m.at,
+            timeLabel: jstTime(m.at),
+            body: m.sender === "owner" ? <OwnerBody staff={staff} body={m.body} delivery={delivered.get(m.id) ?? (m.delivery === null ? null : { via: m.delivery, taskId: m.taskId })} orders={m.orders} /> : m.body,
+          }))}
+          empty={<p className="ko-chat__empty">まだ話していません。下の欄から話しかけてください</p>}
+        />
+      </ChatLog>
+      <form
+        className="ko-chat__composer"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <TextField label={`${staff.role}への言葉`} hint={talkHint(staff)} value={text} onChange={(e) => setText(e.target.value)} multiline rows={2} />
+        <div className="ko-chat__send">
+          <Select
+            className="ko-chat__scope"
+            aria-label="頼みを入れる所"
+            options={[{ value: OFFICE, label: "office 全体" }, ...services.map((x) => ({ value: x.id, label: x.name }))]}
+            value={scope}
+            onValueChange={(v) => setScope(v ?? OFFICE)}
+          />
+          <Button type="submit" loading={busy} disabled={busy || text.trim() === ""}>
+            送る
+          </Button>
+        </div>
+        {failure ? <FailedAlert title="言葉を送れませんでした" failure={failure} /> : null}
+      </form>
+    </section>
+  );
+}
+
+/**
+ * 会話の流れを入れる枠。高さを決めて中で巻き、発言が増えたら一番下 (新しい発言) を見せる
+ * @param props 発言の数と中身
+ * @param props.count 発言の数。増えた時に下へ送る
+ * @param props.children 会話
+ * @returns 枠
+ */
+function ChatLog({ count, children }: { count: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const seen = useRef(-1);
+  // 描くたびに見て、発言の数が変わった時だけ下へ送る。上へ巻いて読んでいる間の描き直しでは動かさない
+  useEffect(() => {
+    const el = box.current;
+    if (!el || seen.current === count) return;
+    seen.current = count;
+    el.scrollTop = el.scrollHeight;
+  });
+  return (
+    <div ref={box} className="ko-chat__log">
+      {children}
+    </div>
   );
 }
 

@@ -3,7 +3,7 @@ import { labelOf } from "@know-office/core/master/master";
 import { SERVICE_KINDS } from "@know-office/core/master/service-kinds";
 import { SERVICE_STAGES } from "@know-office/core/master/service-stages";
 import { NEXT_STAGES, ServiceDetail, ServiceStage, StaffId } from "@know-office/core";
-import { Badge, Stack, Tabs, Timeline } from "knowidea-ui";
+import { Badge, Breadcrumbs, Stack, Tabs, Timeline } from "knowidea-ui";
 import { jstDateTime } from "../../format.ts";
 import { FailedAlert, useLoad } from "../../parts/load.tsx";
 import { Part } from "../../parts/section.tsx";
@@ -60,14 +60,17 @@ export function ServiceView({ serviceId, tick, onChanged }: ServiceViewProps) {
   const s = loaded.data;
   return (
     <Stack gap={4}>
-      <Stack direction="row" gap={2} align="center" wrap>
-        <h2>{s.name}</h2>
-        <Badge>{labelOf(SERVICE_STAGES, s.stage)}</Badge>
-        <Badge>{labelOf(SERVICE_KINDS, s.kind)}</Badge>
-      </Stack>
-      <p>
-        リポジトリ: {s.repo ?? UNSET}、担当: {s.staffId === null ? UNSET : byLabel(s.staffId)}
-      </p>
+      <Breadcrumbs items={[{ label: "アイデアとサービスの一覧", href: "/services" }, { label: s.name }]} />
+      <header className="ko-person">
+        <Stack direction="row" gap={2} align="center" wrap>
+          <h2>{s.name}</h2>
+          <Badge>{labelOf(SERVICE_STAGES, s.stage)}</Badge>
+          <Badge>{labelOf(SERVICE_KINDS, s.kind)}</Badge>
+        </Stack>
+        <p className="ko-person__now">
+          リポジトリ: {s.repo ?? UNSET}、担当: {s.staffId === null ? UNSET : byLabel(s.staffId)}
+        </p>
+      </header>
       {NEXT_STAGES[s.stage].length > 0 ? (
         <Part title="段階を移す">
           <StageActions key={s.stage} service={s} onMoved={onChanged} />

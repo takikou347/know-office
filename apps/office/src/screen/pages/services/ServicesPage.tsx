@@ -1,14 +1,15 @@
-// アイデアとサービスの画面。左に段階のフィルターと追加と一覧、右に選んだサービスの詳細 (サービスと拡張の 3.1 から 3.3)
+// アイデアとサービスの画面。一覧 (段階のフィルター、追加、カード) と 1 つのサービスの画面を道で分けて出す (サービスと拡張の 3.1 から 3.3)
 import { labelOf, optionsOf } from "@know-office/core/master/master";
 import { SERVICE_KINDS } from "@know-office/core/master/service-kinds";
 import { SERVICE_STAGES } from "@know-office/core/master/service-stages";
 import { ServiceCard, ServiceStage } from "@know-office/core";
-import { EmptyState, Field, List, ListDetail, Select, Stack } from "knowidea-ui";
+import { Badge, Card, EmptyState, Field, Select, Stack } from "knowidea-ui";
 import { useState } from "react";
 import { z } from "zod";
 import { FailedAlert, useLoad } from "../../parts/load.tsx";
 import type { Navigate } from "../../parts/navigate.ts";
 import { IdeaForm } from "./IdeaForm.tsx";
+import { UNSET } from "./labels.ts";
 import { ServiceView } from "./ServiceView.tsx";
 
 export interface ServicesPageProps {
@@ -31,9 +32,10 @@ export function ServicesPage({ pathname, navigate }: ServicesPageProps) {
   const all = loaded.state === "ok" ? loaded.data : [];
   const shown = stage === ALL ? all : all.filter((c) => c.stage === stage);
 
-  const list = (
-    <Stack gap={3}>
-      <Stack direction="row" gap={2} align="end" justify="between" wrap>
+  if (id.success) return <ServiceView key={id.data} serviceId={id.data} tick={tick} onChanged={reload} />;
+  return (
+    <Stack gap={4}>
+      <div className="ko-toolbar">
         <Field label="段階">
           <Select
             aria-label="段階"
@@ -52,31 +54,38 @@ export function ServicesPage({ pathname, navigate }: ServicesPageProps) {
             navigate(`/services/${card.id}`);
           }}
         />
-      </Stack>
-      {loaded.state === "failed" ? (
-        <FailedAlert title="サービスを読めませんでした" failure={loaded} />
-      ) : (
-        <List
-          label="アイデアとサービス"
-          state={loaded.state === "loading" ? "loading" : "ready"}
-          loadingText="サービスを読んでいます"
-          summary={loaded.state === "ok" ? `${String(shown.length)} 件` : undefined}
-          items={shown.map((s) => ({ id: s.id, title: s.name, href: `/services/${s.id}`, meta: [labelOf(SERVICE_STAGES, s.stage), labelOf(SERVICE_KINDS, s.kind), s.repo].filter(Boolean).join("、") }))}
-          emptyText="データがありません"
-        />
-      )}
+      </div>
+      {loaded.state === "failed" ? <FailedAlert title="サービスを読めませんでした" failure={loaded} /> : null}
+      {loaded.state === "loading" ? <p role="status">サービスを読んでいます</p> : null}
+      {loaded.state === "ok" ? <ServiceCards shown={shown} /> : null}
     </Stack>
   );
+}
+
+/**
+ * サービスのカードを並べる。カードには段階、種類、リポジトリを出す
+ * @param props 出すサービス
+ * @param props.shown 段階で絞ったサービス
+ * @returns カードの並び
+ */
+function ServiceCards({ shown }: { shown: ServiceCard[] }) {
+  if (shown.length === 0) return <EmptyState title="データがありません">「アイデアを足す」から始められます</EmptyState>;
   return (
-    <ListDetail
-      listLabel="アイデアとサービス"
-      detailLabel="サービスの様子"
-      showDetail={id.success}
-      onBack={() => navigate("/services")}
-      backLabel="一覧へ戻る"
-      list={list}
-      detail={id.success ? <ServiceView key={id.data} serviceId={id.data} tick={tick} onChanged={reload} /> : undefined}
-      empty={<EmptyState title="サービスを選ぶ">選ぶと、その様子と元の案と記録と設定が出ます</EmptyState>}
-    />
+    <ul className="ko-cards" aria-label="アイデアとサービス">
+      {shown.map((s) => (
+        <li key={s.id}>
+          <Card
+            as="div"
+            title={s.name}
+            href={`/services/${s.id}`}
+            badge={<Badge>{labelOf(SERVICE_STAGES, s.stage)}</Badge>}
+            meta={[
+              { label: "種類", value: labelOf(SERVICE_KINDS, s.kind) },
+              { label: "リポジトリ", value: s.repo ?? UNSET },
+            ]}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }

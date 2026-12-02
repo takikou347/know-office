@@ -29,21 +29,37 @@
 /* 組織図: 上司から部下へ、左の線で入れ子を見せる。行の頭の点は出さない (parts/org-chart.tsx) */
 .ko-org {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .ko-org .ko-org {
-  margin-block-start: var(--space-4);
+  margin-block-start: var(--space-3);
   padding-inline-start: var(--space-4);
   border-inline-start: 2px solid var(--color-line);
 }
 
+.ko-org__card {
+  max-inline-size: 40rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2);
+  background: var(--color-surface);
+}
+
+.ko-org__name {
+  margin: 0;
+}
+
+.ko-org__name span {
+  color: var(--color-text-muted);
+}
+
 /* 開く印 (三角) を残すため、summary の display は替えない。指で押せる高さは上下の余白で取る */
 .ko-org__prompt summary {
-  padding-block: var(--space-3);
+  padding-block: var(--space-2);
   color: var(--color-primary);
   cursor: pointer;
 }
@@ -88,4 +104,151 @@
   .ko-home-stats .ki-stat__head > .ki-icon {
     display: none;
   }
+}
+
+/* 一覧の画面のタブ: 追加などの操作をタブの並びの右に置く。狭い幅では操作をタブの上に回す (pages/staff/StaffList.tsx、pages/services/ServicesPage.tsx) */
+.ko-page-tabs {
+  display: grid;
+}
+
+.ko-page-tabs__actions {
+  display: flex;
+  justify-content: end;
+  gap: var(--space-2);
+}
+
+@media (width >= 600px) {
+  .ko-page-tabs {
+    grid-template-areas: "tabs";
+  }
+
+  .ko-page-tabs > * {
+    grid-area: tabs;
+  }
+
+  /* タブの並びの右に操作の幅を空け、タブが増えても操作の下に隠れないようにする */
+  .ko-page-tabs [role="tablist"] {
+    padding-inline-end: 12rem;
+  }
+
+  /* タブの並びと同じ行の右の端に浮かべる。中身の枠より前に描くので、押す範囲は操作の幅だけにする */
+  .ko-page-tabs__actions {
+    align-self: start;
+    justify-self: end;
+    z-index: 1;
+  }
+}
+
+/* カードの並び: 幅に合わせて 1 列から 3 列にする */
+.ko-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ko-cards > li {
+  display: grid;
+}
+
+/* 1 人の画面の頭: 名前、状態、モデルと今のタスク (pages/staff/StaffPage.tsx) */
+.ko-person {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ko-person h2 {
+  margin: 0;
+}
+
+.ko-person__now {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* 会話: 流れを枠の中で巻き、入力を枠の下に置く。狭い幅でも入力は流れのすぐ下に来る (pages/staff/Talk.tsx) */
+.ko-chat {
+  display: grid;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-3);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.ko-chat__log {
+  max-block-size: min(60dvh, 40rem);
+  overflow-y: auto;
+  padding: var(--space-4);
+  overscroll-behavior: contain;
+}
+
+.ko-chat__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.ko-chat__composer {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--color-line);
+  background: var(--color-surface-2);
+}
+
+.ko-chat__send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: end;
+  align-items: center;
+}
+
+.ko-chat__scope {
+  inline-size: auto;
+  min-inline-size: 10rem;
+  max-inline-size: 100%;
+}
+
+/* 一覧の上の帯: 絞り込みを左に、追加を右に置き、狭い幅では折り返す (pages/services/ServicesPage.tsx) */
+.ko-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+  justify-content: space-between;
+}
+
+/* 枠で囲んだ操作の欄と、入力を幅に合わせて横に並べる形 (pages/services/StageActions.tsx) */
+.ko-panel {
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-3);
+  background: var(--color-surface);
+}
+
+.ko-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* 見出しの付いた部分: 見出しの上下の余白は区画の間で取るので、見出しには付けない (parts/section.tsx) */
+.ko-part__title {
+  margin: 0;
+}
+
+/* 広い幅で 2 列に並べる区画。狭い幅では 1 列 (pages/dashboard/DashboardPage.tsx) */
+.ko-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+/* 月を選ぶ欄は、月の名前が入る幅にする (pages/ledger/RecordsPage.tsx) */
+.ko-month {
+  max-inline-size: 16rem;
 }

@@ -216,17 +216,17 @@ test.describe("画面の一覧", () => {
     test.skip(!narrow(page), "1 列になる幅だけ");
     await page.goto("/staff");
     await stubReview(page);
-    // 1 列ずつ右へ進む。社員を選ぶと一覧は隠れ、会話とタスクの列だけになる
+    // 1 画面ずつ進む。社員を選ぶと一覧は隠れ、その社員の画面だけになる
     await page.getByRole("main").getByRole("link", { name: /開発担当/ }).click();
     await expect(page.getByRole("main").getByRole("link", { name: /レビュー担当/ })).toBeHidden();
     await page.getByRole("tab", { name: "タスク" }).click();
     await page.getByRole("link", { name: /空の日の勤怠を 0 で出す/ }).click();
     await expect(page.getByRole("heading", { name: "空の日の勤怠を 0 で出す" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "タスク" })).toBeHidden();
-    // 戻るで 1 つ前の列に戻る
-    await page.getByRole("button", { name: "タスクの一覧へ戻る" }).click();
+    // 上の現在地の道で 1 つ上の画面に戻る
+    await page.getByRole("navigation", { name: "現在地" }).getByRole("link", { name: "開発担当" }).click();
     await expect(page.getByRole("tab", { name: "タスク" })).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("button", { name: "社員の一覧へ戻る" }).click();
+    await page.getByRole("navigation", { name: "現在地" }).getByRole("link", { name: "社員の一覧" }).click();
     await expect(page.getByRole("main").getByRole("link", { name: /レビュー担当/ })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
@@ -287,7 +287,8 @@ test("ハッシュだけが違う同じ道へ移っても中身に移り、そ�
 });
 
 test("画面を移ると、中身の先頭に戻り、中身に Tab で入れるままである", async ({ page }) => {
-  // 記録も守りも長いので、移った先でも送った分が残りうる。送られるのは中身の main だけ
+  // 記録も守りも長く、移った先でも送った分が残りうる (送られるのは中身の main だけ)。どの幅でも守りが枠より長いよう高さを低くする
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 1280, height: 560 });
   await page.goto("/records?tab=tasks");
   // サービスごとの内訳を読み終えるまでは、記録の画面は送るほど長くない
   await expect(page.getByRole("link", { name: "CSV で出す", exact: true })).toBeVisible();

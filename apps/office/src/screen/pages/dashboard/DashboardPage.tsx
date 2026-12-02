@@ -116,21 +116,22 @@ export function DashboardPage() {
           <Stat label="今月の費用" icon="wallet" value={(data.monthCostMicroUsd / 1_000_000).toFixed(2)} unit="ドル" sub="見込み含む" />
         </Grid>
       ) : null}
-      <Part title="承認を待つ物">
-        <Stack gap={3}>
-          {done ? (
-            <Alert tone={done.tone} live>
-              {done.text}
-            </Alert>
-          ) : null}
-          {waitingBody()}
-          <Link href="/approvals" standalone>
-            すべて見る
-          </Link>
-        </Stack>
-      </Part>
-      {data ? (
-        <>
+      {/* 広い幅では、承認を待つ物と今日のタスク、費用とサービスの数値を 2 列に並べ、1 画面で多くを見せる */}
+      <div className="ko-columns">
+        <Part title="承認を待つ物">
+          <Stack gap={3}>
+            {done ? (
+              <Alert tone={done.tone} live>
+                {done.text}
+              </Alert>
+            ) : null}
+            {waitingBody()}
+            <Link href="/approvals" standalone>
+              すべて見る
+            </Link>
+          </Stack>
+        </Part>
+        {data ? (
           <Part title="今日のタスク">
             <List
               label="今日のタスク"
@@ -143,6 +144,10 @@ export function DashboardPage() {
               emptyText="今日のタスクはありません"
             />
           </Part>
+        ) : null}
+      </div>
+      {data ? (
+        <div className="ko-columns">
           <Part title="Claude API の費用の推移">
             <Chart
               ariaLabel="今月の日ごとの Claude API の費用"
@@ -166,7 +171,7 @@ export function DashboardPage() {
               emptyText="数値を出すサービスはありません"
             />
           </Part>
-        </>
+        </div>
       ) : null}
       <Part title="お知らせ">
         <LiveNoticeList />

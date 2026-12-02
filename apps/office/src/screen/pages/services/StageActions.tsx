@@ -91,39 +91,41 @@ export function StageActions({ service, onMoved }: StageActionsProps) {
   };
 
   return (
-    <Stack gap={3}>
-      <Field label="移す先">
-        <Select
-          aria-label="移す先"
-          value={to}
-          options={next.map((s) => ({ value: s, label: MOVE_LABEL[s] }))}
-          onValueChange={(v) => {
-            const stage = ServiceStage.safeParse(v);
-            if (stage.success) setTo(stage.data);
-          }}
-        />
-      </Field>
-      {prototype ? (
-        <>
-          <Field label="担当の社員">
-            <Select
-              aria-label="担当の社員"
-              value={staffId}
-              options={people}
-              onValueChange={(v) => {
-                const staff = StaffId.safeParse(v);
-                if (staff.success) setStaffId(staff.data);
-              }}
-            />
-          </Field>
-          <RepoPicker value={repo} onChange={setRepo} serviceId={service.id} />
-        </>
-      ) : null}
-      <Field label="移す理由">
-        <Select aria-label="移す理由" value={picked} options={[...(to === null ? [] : optionsOf(SERVICE_MOVE_REASONS[to])), { value: OTHER_REASON, label: "その他" }]} onValueChange={(v) => setChoice(v)} />
-      </Field>
-      {picked === OTHER_REASON ? <TextField label="理由を書く" value={written} maxLength={2000} onChange={(e) => setWritten(e.target.value)} /> : null}
-      <Stack direction="row" gap={2}>
+    <Stack gap={3} className="ko-panel">
+      <div className="ko-fields">
+        <Field label="移す先">
+          <Select
+            aria-label="移す先"
+            value={to}
+            options={next.map((s) => ({ value: s, label: MOVE_LABEL[s] }))}
+            onValueChange={(v) => {
+              const stage = ServiceStage.safeParse(v);
+              if (stage.success) setTo(stage.data);
+            }}
+          />
+        </Field>
+        {prototype ? (
+          <>
+            <Field label="担当の社員">
+              <Select
+                aria-label="担当の社員"
+                value={staffId}
+                options={people}
+                onValueChange={(v) => {
+                  const staff = StaffId.safeParse(v);
+                  if (staff.success) setStaffId(staff.data);
+                }}
+              />
+            </Field>
+            <RepoPicker value={repo} onChange={setRepo} serviceId={service.id} />
+          </>
+        ) : null}
+        <Field label="移す理由">
+          <Select aria-label="移す理由" value={picked} options={[...(to === null ? [] : optionsOf(SERVICE_MOVE_REASONS[to])), { value: OTHER_REASON, label: "その他" }]} onValueChange={(v) => setChoice(v)} />
+        </Field>
+        {picked === OTHER_REASON ? <TextField label="理由を書く" value={written} maxLength={2000} onChange={(e) => setWritten(e.target.value)} /> : null}
+      </div>
+      <Stack direction="row" gap={2} justify="end">
         <Button variant={to === "dropped" || to === "closed" ? "danger" : "primary"} loading={busy} disabled={!input.success} onClick={() => void move()}>
           {to ? MOVE_LABEL[to] : "移す"}
         </Button>

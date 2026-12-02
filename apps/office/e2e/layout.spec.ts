@@ -1,4 +1,5 @@
-// スマートフォンと iPad で読みやすくする形の確かめ。設定の目次、ホームの数の札と下の切り替えを 1 行に収める事、組織図の説明文を開いて読む事
+// スマートフォンと iPad で読みやすくする形の確かめ。設定の目次、ホームの数の札と下の切り替えを 1 行に収める事、組織図の説明文を開いて読む事、一覧と 1 つの物の画面を分ける事、会話の入力を流れの下に置く事
+import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test.ts";
 
 /**
@@ -8,20 +9,36 @@ import { expect, test } from "./helpers/test.ts";
  */
 const narrow = (page: { viewportSize: () => { width: number } | null }) => (page.viewportSize()?.width ?? 0) < 600;
 
+/**
+ * 画面の上の目次のリンクを順に押し、どれも飛び先の見出しまで送られる事を確かめる
+ * @param page 開くページ
+ * @param path 画面の道
+ * @param label 目次の名
+ * @param count 目次のリンクの数
+ */
+async function walkToc(page: Page, path: string, label: string, count: number) {
+  await page.goto(path);
+  const links = page.getByRole("navigation", { name: label }).getByRole("link");
+  await expect(links).toHaveCount(count);
+  for (const link of await links.all()) {
+    const id = (await link.getAttribute("href"))?.slice(1) ?? "";
+    const target = page.locator(`[id="${id}"]`);
+    await expect(target).toHaveCount(1);
+    // 部分は開いた後に読み終えて長さが変わるので、読み終える前に押して送った先がずれた時は押し直す
+    await expect(async () => {
+      await link.click();
+      await expect(target).toBeInViewport({ timeout: 1000 });
+    }).toPass();
+  }
+}
+
 test.describe("画面の一覧", () => {
   test("設定を目次で送る", async ({ page }) => {
-    await page.goto("/settings");
-    const toc = page.getByRole("navigation", { name: "設定の目次" });
-    const links = toc.getByRole("link");
-    await expect(links).toHaveCount(6);
-    // 目次のどのリンクも飛び先の見出しを持ち、押すとそこまで送られる
-    for (const link of await links.all()) {
-      const id = (await link.getAttribute("href"))?.slice(1) ?? "";
-      const target = page.locator(`[id="${id}"]`);
-      await expect(target).toHaveCount(1);
-      await link.click();
-      await expect(target).toBeInViewport();
-    }
+    await walkToc(page, "/settings", "設定の目次", 6);
+  });
+
+  test("ハーネスを目次で送る", async ({ page }) => {
+    await walkToc(page, "/guard", "ハーネスの目次", 4);
   });
 });
 
@@ -51,10 +68,56 @@ test.describe("端末", () => {
 });
 
 test("組織図の説明文は開いた時だけ出し、開くと直せる", async ({ page }) => {
-  await page.goto("/staff");
+  await page.goto("/staff?view=org");
   const org = page.getByRole("list", { name: "組織図" });
   const button = org.getByRole("button", { name: "社長の説明文を直す" });
   await expect(button).toBeHidden();
   await org.getByText(/^役目の説明文/).first().click();
   await expect(button).toBeVisible();
+});
+
+test.describe("画面の一覧", () => {
+  test("一覧と 1 つの物の画面を分けて開く", async ({ page }) => {
+    const main = page.getByRole("main");
+    const crumbs = page.getByRole("navigation", { name: "現在地" });
+    // 社員: 一覧と組織図はタブで分け、社員を押すとその社員だけの画面になる
+    await page.goto("/staff");
+    const people = main.getByRole("list", { name: "社員" });
+    await expect(people.getByRole("link", { name: "開発担当" })).toBeVisible();
+    await expect(main.getByRole("list", { name: "組織図" })).toBeHidden();
+    await page.getByRole("tab", { name: "組織図" }).click();
+    await expect(page).toHaveURL(/\/staff\?view=org$/);
+    await expect(main.getByRole("list", { name: "組織図" })).toBeVisible();
+    await page.getByRole("tab", { name: /一覧/ }).click();
+    await people.getByRole("link", { name: "開発担当" }).click();
+    await expect(page).toHaveURL(/\/staff\/builder$/);
+    await expect(main.getByRole("heading", { level: 2, name: "開発担当" })).toBeVisible();
+    await expect(people).toBeHidden();
+    await crumbs.getByRole("link", { name: "社員の一覧" }).click();
+    await expect(people).toBeVisible();
+    // アイデアとサービス: カードを押すとそのサービスだけの画面になる
+    await page.goto("/services");
+    const services = main.getByRole("list", { name: "アイデアとサービス" });
+    await services.getByRole("link").first().click();
+    await expect(page).toHaveURL(/\/services\/[0-9a-f-]{36}$/);
+    await expect(services).toBeHidden();
+    await crumbs.getByRole("link", { name: "アイデアとサービスの一覧" }).click();
+    await expect(services).toBeVisible();
+  });
+
+  test("会話の入力を流れの下に置く", async ({ page }) => {
+    await page.goto("/staff/builder");
+    const log = page.getByRole("log", { name: "開発担当との会話" });
+    const input = page.getByRole("textbox", { name: "開発担当への言葉" });
+    const send = page.getByRole("button", { name: "送る" });
+    const scope = page.getByRole("combobox", { name: "頼みを入れる所" });
+    for (const el of [log, input, send, scope]) await expect(el).toBeVisible();
+    const [logBox, inputBox, sendBox, scopeBox] = await Promise.all([log, input, send, scope].map(async (el) => el.boundingBox()));
+    // 流れ、言葉の欄、頼みを入れる所と送るの順に上から並び、頼みを入れる所と送るは同じ行に並ぶ
+    expect(inputBox?.y ?? 0).toBeGreaterThan((logBox?.y ?? 0) + (logBox?.height ?? 0) - 1);
+    expect(sendBox?.y ?? 0).toBeGreaterThan((inputBox?.y ?? 0) + (inputBox?.height ?? 0) - 1);
+    expect(Math.abs((sendBox?.y ?? 0) + (sendBox?.height ?? 0) / 2 - ((scopeBox?.y ?? 0) + (scopeBox?.height ?? 0) / 2))).toBeLessThan(4);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });
