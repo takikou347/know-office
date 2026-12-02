@@ -10,7 +10,7 @@ const NODE = "019a7b00-0000-7000-8000-0000000000ea";
 const APPROVAL = "019a7b00-0000-7000-8000-0000000000eb";
 
 test.describe("ホーム", () => {
-  test("承認を待つ物、今日のタスク、費用の推移、サービスの数値を入口から出し、承認をその場で決めて、今日のタスクを開く", async ({
+  test("承認を待つ物、今日のタスク、Claude API の費用の推移、サービスの数値を入口から出し、承認をその場で決めて、今日のタスクを開く", async ({
     page,
   }) => {
     seedMain(
@@ -36,7 +36,7 @@ test.describe("ホーム", () => {
         main.getByRole("heading", { level: 2, name: "社員の様子" }),
       ).toHaveCount(0);
       await expect(main.getByText("今月の費用", { exact: true })).toBeVisible();
-      await expect(part(page, "費用の推移")).toBeVisible();
+      await expect(part(page, "Claude API の費用の推移")).toBeVisible();
       // マイグレーションが置く knowidea-ui は運用の段階なので、数値の表に出る
       await expect(
         part(page, "サービスの数値").getByRole("row", {

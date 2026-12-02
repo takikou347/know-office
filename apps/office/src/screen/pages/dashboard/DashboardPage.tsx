@@ -107,10 +107,10 @@ export function DashboardPage() {
       {loaded.state === "failed" ? <FailedAlert title="ホームを読めませんでした" failure={loaded} /> : null}
       {data ? (
         // スマートフォンの幅でも 3 つを 1 行に並べ、承認を待つ物の中身が最初の画面に入るようにする。費用の日ごとの推移は下のグラフに出す
-        <Grid minItemWidth={96} gap={2} className="ko-home-stats">
+        <Grid columns={3} keepColumns gap={2} className="ko-home-stats">
           <WaitingStat pending={pending} reviews={reviews} />
           <Stat label="今日のタスク" icon="todo" value={data.todayTasks.length} unit="件" />
-          <Stat label="今月の費用" icon="wallet" value={(data.monthCostMicroUsd / 1_000_000).toFixed(2)} unit="ドル" />
+          <Stat label="今月の費用" icon="wallet" value={(data.monthCostMicroUsd / 1_000_000).toFixed(2)} unit="ドル" sub="見込み含む" />
         </Grid>
       ) : null}
       <Part title="承認を待つ物">

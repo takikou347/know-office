@@ -22,6 +22,12 @@ describe("画面の一覧", () => {
     expect(bottomItems.at(-1)?.label).toBe("その他");
   });
 
+  it("下の切り替えはスマートフォンで折れない短い名を使い、左の切り替えは元の名のまま", () => {
+    expect(bottomItems.map((i) => i.label)).toContain("サービス");
+    expect(bottomItems.map((i) => i.label)).not.toContain("アイデアとサービス");
+    expect(sideItems.map((i) => i.label)).toContain("アイデアとサービス");
+  });
+
   it("どの画面も、下の切り替えかその他のどちらかから行ける", () => {
     const bottom = new Set(bottomItems.map((i) => i.href));
     const more = new Set(moreScreens.map((s) => s.path));
