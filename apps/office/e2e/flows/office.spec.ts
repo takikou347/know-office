@@ -219,7 +219,8 @@ test.describe("画面の一覧", () => {
         for (const [id] of RESTING) await rateLimit(page, id, true);
         await page.goto("/goals");
         for (const [id, role] of RESTING) await addTask(page, `${REST_TASK} ${id} ${String(Date.now())}`, role);
-        for (const [id] of RESTING) await expect.poll(() => staffState(page, id), { timeout: 60_000 }).toBe("waiting");
+        // 1 秒ごとに読む。既定の細かい間隔で 3 人を読むと、この後の 6 回の画面と合わせて送信元の 1 分 300 回を超え、画面が rate_limited で空になる
+        for (const [id] of RESTING) await expect.poll(() => staffState(page, id), { timeout: 60_000, intervals: [1_000] }).toBe("waiting");
 
         for (const viewport of WIDTHS) {
           await page.setViewportSize(viewport);

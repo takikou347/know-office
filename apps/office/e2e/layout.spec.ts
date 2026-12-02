@@ -1,4 +1,5 @@
-// スマートフォンと iPad で読みやすくする形の確かめ。設定の目次、ホームの数の札と下の切り替えを 1 行に収める事、組織図の説明文を開いて読む事、一覧と 1 つの物の画面を分ける事、会話の入力を流れの下に置く事、サービスの進み具合、済んだ仕事を畳む事
+// スマートフォンと iPad で読みやすくする形の確かめ。設定の目次、ホームの数の札と下の切り替えを 1 行に収める事、組織図の説明文を開いて読む事、一覧と 1 つの物の画面を分ける事、会話の入力を流れの下に置く事、サービスの進み具合、済んだ仕事を畳む事、タブとホーム画面のアイコン
+import { z } from "zod";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test.ts";
 
@@ -43,6 +44,28 @@ test.describe("画面の一覧", () => {
 });
 
 test.describe("端末", () => {
+  test("タブとホーム画面にアイコンを出す", async ({ page, request }) => {
+    await page.goto("/");
+    // タブ、iPhone のホーム画面、Android のホーム画面のアイコンを、どれも画像として返す
+    for (const [selector, type] of [
+      ['link[rel="icon"][href$=".ico"]', "image/"],
+      ['link[rel="icon"][type="image/svg+xml"]', "image/svg+xml"],
+      ['link[rel="apple-touch-icon"]', "image/png"],
+      ['link[rel="manifest"]', ""],
+    ] as const) {
+      const href = await page.locator(selector).getAttribute("href");
+      expect(href, selector).not.toBeNull();
+      const res = await request.get(href ?? "");
+      expect(res.status(), selector).toBe(200);
+      expect(res.headers()["content-type"] ?? "", selector).toContain(type);
+    }
+    // 名前の SVG は色を style に書かず、どの CSP でも黒くならない
+    const svg = await (await request.get("/favicon.svg")).text();
+    expect(svg).not.toContain("<style");
+    const manifest = z.object({ icons: z.array(z.object({ src: z.string() })) }).parse(await (await request.get("/manifest.webmanifest")).json());
+    for (const icon of manifest.icons) expect((await request.get(icon.src)).status(), icon.src).toBe(200);
+  });
+
   test("スマートフォンで 1 行に収める", async ({ page }) => {
     test.skip(!narrow(page), "スマートフォンの幅だけ");
     await page.goto("/");

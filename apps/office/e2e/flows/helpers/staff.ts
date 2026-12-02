@@ -289,3 +289,21 @@ export async function releaseHeld(page: Page, staffId: string): Promise<void> {
   expect(await post(page, `/api/v1/guard/stops/${stopId}/resume`)).toBe(200);
   await expect.poll(async () => (await staffNow(page, staffId)).nodeId, { timeout: 30_000 }).not.toBe(held);
 }
+
+/**
+ * 社員に送った言葉から足されたタスクを取りやめる。持っていれば離させる。会話の言葉はタスクになるので、送った通しが後の通しに残さない
+ * @param page 画面を開いたページ
+ * @param staffId 社員
+ * @param body 送った言葉
+ */
+export async function dropChatTask(page: Page, staffId: string, body: string): Promise<void> {
+  const tasks = z.object({ data: z.array(z.object({ id: z.string(), title: z.string(), status: z.string() }).loose()) }).parse(await (await page.request.get(`/api/v1/nodes?assignee=${staffId}&limit=100`)).json()).data;
+  for (const task of tasks.filter((t) => t.title.startsWith(body) && t.status !== "done" && t.status !== "dropped")) {
+    if ((await staffNow(page, staffId)).nodeId === task.id) {
+      await releaseHeld(page, staffId);
+      continue;
+    }
+    const { version } = Node.parse(await (await page.request.get(`/api/v1/nodes/${task.id}`)).json()).data;
+    expect((await page.request.patch(`/api/v1/nodes/${task.id}`, { headers: { Origin: new URL(page.url()).origin }, data: { version, status: "dropped" } })).status()).toBe(200);
+  }
+}
