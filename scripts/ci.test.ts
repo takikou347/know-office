@@ -57,11 +57,16 @@ void describe("弱点のチェック", () => {
     for (const entry of entries) {
       assert.match(entry, /^ {2}- id: CVE-\d+-\d+\n {4}paths:\n( {6}- "[^"*]+"\n)+ {4}expired_at: \d{4}-\d{2}-\d{2}\n?$/, entry);
     }
-    // イメージに入れる pnpm は packageManager と同じ版にする。違うと pnpm が別の版を落として使い、その版の弱点がイメージに残る
+    // 依存は packageManager と同じ pnpm で別の段に入れる。違うと pnpm が別の版を落として使い、lockfile と合わない
     const manager = /"packageManager": "(pnpm@[\d.]+)"/.exec(readFileSync(join(root, "package.json"), "utf8"))?.[1];
     assert.ok(manager, "package.json に packageManager が無い");
     const dockerfile = readFileSync(join(root, "apps", "workspace", "Dockerfile"), "utf8");
-    assert.match(dockerfile, new RegExp(`npm install -g npm@[\\d.]+ ${manager.replaceAll(".", "\\.")} `), `Dockerfile の pnpm が ${manager} でない`);
+    const [depsStage = "", finalStage = ""] = dockerfile.split(/^FROM /m).slice(1);
+    assert.match(depsStage, / AS deps\n/, "依存を入れる段が無い");
+    assert.match(depsStage, new RegExp(`^RUN npm install -g ${manager.replaceAll(".", "\\.")}$`, "m"), `依存を入れる段の pnpm が ${manager} でない`);
+    // 最後のイメージには、社員が使う pnpm を版を固定して入れ、npm と corepack は消す。中に古い tar と cross-spawn を持ち、弱点のチェックで落ちる
+    assert.match(finalStage, /npm install -g pnpm@\d+\.\d+\.\d+ \\\n\s+&& rm -rf \/usr\/local\/lib\/node_modules\/npm \/usr\/local\/lib\/node_modules\/corepack /, "最後の段で npm と corepack を消していない");
+    assert.match(finalStage, /^COPY --from=deps \/opt\/workspace \.\/$/m, "依存を入れる段の node_modules を写していない");
     // pnpm audit で見ない弱点は、1 件ずつ訳と期限の行を前に置き、期限を過ぎたら落とす。期限が来たら直した版に上げるか、訳を見直す
     const workspace = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8");
     const ignored = [...workspace.matchAll(/^ {4}# (.+?) ?(\d{4}-\d{2}-\d{2}) まで\n {4}- (GHSA-[\w-]+)$/gm)];

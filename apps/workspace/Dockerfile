@@ -1,5 +1,15 @@
 # ワークスペースのイメージ。know-office の全体を置き場にして作る (社員が考えるの 3.2)
 # Node 22.23.5。版は digest で固定する
+# 依存はリポジトリの packageManager と同じ pnpm で別の段に入れ、できた node_modules だけを写す。その pnpm は最後のイメージに残さない
+FROM node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS deps
+RUN npm install -g pnpm@10.34.9
+WORKDIR /opt/workspace
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/core/package.json packages/core/
+COPY apps/workspace/package.json apps/workspace/
+COPY apps/office/package.json apps/office/
+RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter @know-office/workspace...
+
 FROM node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
 
 # 社員は root でない staff (uid 10001) で動く。Debian の staff の組は /usr/local に書ける事があるので、組は別の office にする
@@ -10,7 +20,8 @@ RUN apt-get update \
   && apt-get upgrade -y --no-install-recommends \
   && apt-get install -y --no-install-recommends git ripgrep ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
-  && npm install -g npm@12.2.2 pnpm@10.34.9 \
+  && npm install -g pnpm@12.25.1 \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /root/.npm \
   && groupadd --gid 10001 office \
   && useradd --create-home --shell /bin/bash --uid 10001 --gid office staff \
   && chmod 0700 /home/staff \
@@ -19,11 +30,7 @@ RUN apt-get update \
 
 # ワークスペースのコードとフックは /opt/workspace に置き、root の持ち物で社員が書けなくする
 WORKDIR /opt/workspace
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY packages/core/package.json packages/core/
-COPY apps/workspace/package.json apps/workspace/
-COPY apps/office/package.json apps/office/
-RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter @know-office/workspace...
+COPY --from=deps /opt/workspace ./
 COPY packages/core/src packages/core/src
 COPY apps/workspace/src apps/workspace/src
 RUN chown -R root:root /opt/workspace && chmod -R go-w /opt/workspace
