@@ -84,11 +84,16 @@ async function signIn(browser: Browser): Promise<BrowserContextOptions["storageS
   return state;
 }
 
+/** 確かめてよい入口のホスト。送り元を名乗り、ログインセッションを作るので、手元のほかへは送らない */
+const LOCAL_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
 /**
  * 全部の幅を確かめて、見つけた事を出す
  * @returns 見つけた事の数
  */
 async function main(): Promise<number> {
+  const host = new URL(BASE).hostname;
+  if (!LOCAL_HOSTS.has(host)) throw new Error(`${host} は手元の入口でないので確かめない。KO_LOCAL_URL は localhost か 127.0.0.1 を指す`);
   const executablePath = process.env["PW_CHROMIUM_PATH"];
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
   const found: Finding[] = [];

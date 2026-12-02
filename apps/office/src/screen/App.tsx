@@ -10,7 +10,7 @@ import { LiveNoticeBar, NoticeProvider } from "./parts/notices.tsx";
 import { ThemeToggle } from "./parts/theme.tsx";
 import { useSideCollapsed } from "./parts/side.ts";
 import markUrl from "./brand/mark.svg";
-import { useWaitingCount } from "./parts/waiting-count.ts";
+import { useWaitingCount, WaitingProvider } from "./parts/waiting.tsx";
 import { bottomCurrentOf, bottomItems, headingOf, morePath, screenOf, sideItemsWith, withCount } from "./routes.ts";
 
 export interface AppProps {
@@ -32,7 +32,9 @@ export function App({ health, url = "/", navigate = () => {}, extensions = [], t
     <LiveProvider>
       <OfficeNewsFeed />
       <NoticeProvider>
-        <Shell pathname={pathname} searchParams={searchParams} health={health} navigate={navigate} extensions={extensions} toggleExtension={toggleExtension} />
+        <WaitingProvider pathname={pathname}>
+          <Shell pathname={pathname} searchParams={searchParams} health={health} navigate={navigate} extensions={extensions} toggleExtension={toggleExtension} />
+        </WaitingProvider>
       </NoticeProvider>
     </LiveProvider>
   );
@@ -54,7 +56,7 @@ interface ShellProps {
 }
 
 /**
- * 切り替えと題と中身の枠。承認を待つ件数を配信から読むので、LiveProvider の内側に置く
+ * 切り替えと題と中身の枠。承認を待つ件数を WaitingProvider から受けるので、その内側に置く
  * @param props 道と問い、入口の様子、移り方、拡張
  * @returns 枠
  */
@@ -63,7 +65,7 @@ function Shell({ pathname, searchParams, health, navigate, extensions, toggleExt
   const shown = withScreens(extensions);
   const screen = screenOf(pathname, shown);
   const [sideCollapsed, setSideCollapsed] = useSideCollapsed();
-  const waiting = useWaitingCount(pathname);
+  const waiting = useWaitingCount();
   return (
     <AppShell
       items={withCount(sideItemsWith(shown), "dashboard", waiting)}

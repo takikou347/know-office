@@ -195,27 +195,34 @@ test.describe("記録", () => {
 
 test.describe("端末", () => {
   test("承認を待つ件数を切り替えに出す", async ({ page }) => {
-    const id = "019a7b00-0000-7000-8000-0000000000ec";
-    const undo = () => seedMain(`DELETE FROM approvals WHERE id = '${id}';`);
+    const ids = ["019a7b00-0000-7000-8000-0000000000ec", "019a7b00-0000-7000-8000-0000000000ed"];
+    const undo = () => seedMain(`DELETE FROM approvals WHERE id IN ('${ids.join("', '")}');`);
+    // 前の通しが残した決めていない承認に頼らず、0 件から始める
+    seedMain("UPDATE approvals SET status = 'rejected', decided_at = 0, reason = '通しの片付け' WHERE status = 'pending'");
     undo();
-    // ホームの印の件数。印が無ければ 0
-    const countOf = async () => {
-      const badge = page.getByRole("navigation", { name: "画面の切り替え" }).first().getByRole("link", { name: /ホーム/ }).locator(".ki-count");
-      return (await badge.count()) === 0 ? 0 : Number(await badge.innerText());
-    };
+    const nav = page.getByRole("navigation", { name: "画面の切り替え" }).first();
+    const badge = nav.getByRole("link", { name: /ホーム/ }).locator(".ki-count");
     await settle(async () => {
       await page.goto("/goals");
       await expect(page.getByRole("heading", { level: 1, name: "目標" })).toBeVisible();
-      const before = await countOf();
+      await expect(badge).toHaveCount(0);
       seedMain(
-        `INSERT INTO approvals (id, kind, target, payload, status, requested_by, requested_at) VALUES ('${id}', 'staff_add', 'デザイン担当', '{"role":"デザイン担当","bossId":"president","reason":"画面の直しが溜まっている"}', 'pending', 'president', 1);`,
+        "INSERT INTO approvals (id, kind, target, payload, status, requested_by, requested_at) VALUES " +
+          ids.map((id, i) => `('${id}', 'staff_add', 'デザイン担当 ${String(i + 1)}', '{"role":"デザイン担当 ${String(i + 1)}","bossId":"president","reason":"画面の直しが溜まっている"}', 'pending', 'president', ${String(i + 1)})`).join(", ") +
+          ";",
       );
-      // 画面を移ると読み直し、増えた 1 件が印に出る
-      await page.getByRole("navigation", { name: "画面の切り替え" }).first().getByRole("link", { name: /社員/ }).click();
-      await expect.poll(countOf).toBe(before + 1);
-      undo();
-      await page.getByRole("navigation", { name: "画面の切り替え" }).first().getByRole("link", { name: /目標/ }).click();
-      await expect.poll(countOf).toBe(before);
+      // 画面を移ると読み直し、増えた 2 件が印に出る
+      await nav.getByRole("link", { name: /社員/ }).click();
+      await expect(badge).toHaveText("2");
+      // ホームでその場で差し戻すと、道が変わらなくても印が減る
+      await nav.getByRole("link", { name: /ホーム/ }).click();
+      const card = part(page, "承認を待つ物").getByRole("listitem").filter({ hasText: "社員の追加: デザイン担当 1" });
+      await card.getByRole("button", { name: "差し戻す" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("理由").fill("今は 3 人で回す");
+      await dialog.getByRole("button", { name: "差し戻す", exact: true }).click();
+      await expect(card).toHaveCount(0);
+      await expect(badge).toHaveText("1");
     }, [undo]);
   });
 });

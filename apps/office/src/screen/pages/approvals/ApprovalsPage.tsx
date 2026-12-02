@@ -7,6 +7,7 @@ import { ApiContext } from "../../api.ts";
 import { jstDateTime } from "../../format.ts";
 import { type Failed, FailedAlert, failureOf, send } from "../../parts/load.tsx";
 import { Part, Section } from "../../parts/section.tsx";
+import { useWaiting } from "../../parts/waiting.tsx";
 import { stillPending } from "./pending.ts";
 import { approvalDetails, approvalTitle, decideHref, KIND_NOTE, KIND_PLACE, PLACE_LINK, requesterName, STEP_UP_KINDS } from "./kinds.ts";
 
@@ -67,6 +68,8 @@ export interface ApprovalsPageProps {
 /** 承認を決める画面 */
 export function ApprovalsPage({ pathname }: ApprovalsPageProps) {
   const [tick, setTick] = useState(0);
+  // 決めたら切り替えの件数の印も読み直す
+  const { refresh } = useWaiting();
   const [done, setDone] = useState<{ tone: "success" | "warn"; text: string }>();
   const { listed, more } = usePending(tick);
   const [, , id = ""] = pathname.split("/");
@@ -75,11 +78,13 @@ export function ApprovalsPage({ pathname }: ApprovalsPageProps) {
   const decided = (text: string) => {
     setDone({ tone: "success", text });
     setTick((t) => t + 1);
+    refresh();
   };
   // 先に決まった承認は並びから消えるので、ダイアログでなく画面の上に知らせる
   const stale = (title: string) => {
     setDone({ tone: "warn", text: `「${title}」はほかの所で先に決まっていました` });
     setTick((t) => t + 1);
+    refresh();
   };
 
   const body = () => {

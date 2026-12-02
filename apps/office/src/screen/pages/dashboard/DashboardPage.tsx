@@ -7,8 +7,8 @@ import { FailedAlert, type Loaded, useLoad } from "../../parts/load.tsx";
 import { LiveNoticeList } from "../../parts/notices.tsx";
 import { Part, Section } from "../../parts/section.tsx";
 import { NODE_STATUSES, taskHref } from "../../parts/tasks.ts";
+import { useWaiting } from "../../parts/waiting.tsx";
 import { ApprovalCard } from "../approvals/ApprovalsPage.tsx";
-import { usePendingApprovals } from "../approvals/pending.ts";
 import { WaitingStat } from "../approvals/Waiting.tsx";
 import { labelOf } from "@know-office/core/master/master";
 import { SERVICE_STAGES } from "@know-office/core/master/service-stages";
@@ -71,17 +71,20 @@ export function DashboardPage() {
   const tick = liveTick + decidedTick;
   const loaded = useLoad(Dashboard, (a) => a.api.v1.dashboard.$get(), tick);
   const data = loaded.state === "ok" ? loaded.data : null;
-  const pending = usePendingApprovals(tick);
+  // 決めていない承認は切り替えの件数の印と同じ物を使い、決めた時は両方を読み直す
+  const { pending, refresh } = useWaiting();
   // オーナーの判断を待つレビューは入口の 1 回の返事に入っているので、配信の印で一緒に読み直る
   const reviews: Loaded<OwnerReview[]> = loaded.state === "ok" ? { state: "ok", data: loaded.data.ownerReviews } : loaded;
   const roleOf = (id: string | null) => data?.staff.find((s) => s.id === id)?.role ?? id ?? "";
   const decided = (text: string) => {
     setDone({ tone: "success", text });
     setDecidedTick((t) => t + 1);
+    refresh();
   };
   const stale = (title: string, what = "はほかの所で先に決まっていました") => {
     setDone({ tone: "warn", text: `「${title}」${what}` });
     setDecidedTick((t) => t + 1);
+    refresh();
   };
 
   const waitingBody = () => {
