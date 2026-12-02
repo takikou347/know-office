@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { z } from "zod";
-import { expect, test } from "../helpers/test.ts";
+import { expect, test, testSourceIp } from "../helpers/test.ts";
 import { FAKES } from "../helpers/fakes.ts";
 import { connectGitHub, fakeGitHubRoute, forgetGitHub } from "./helpers/github.ts";
 import { boxOf, pictureOf, roomOf } from "../helpers/room.ts";
@@ -223,6 +223,8 @@ test.describe("画面の一覧", () => {
         for (const [id] of RESTING) await expect.poll(() => staffState(page, id), { timeout: 60_000, intervals: [1_000] }).toBe("waiting");
 
         for (const viewport of WIDTHS) {
+          // 幅ごとに部屋と社員の画面を 3 回ずつ開き、開くたびに通知や拡張などを読むので、1 つの送信元では 1 分 300 回を超える。幅ごとに送信元を分ける
+          await page.setExtraHTTPHeaders({ "CF-Connecting-IP": testSourceIp(`${test.info().testId}:${String(viewport.width)}`) });
           await page.setViewportSize(viewport);
           for (const [id, role] of RESTING) {
             await page.goto("/office");
