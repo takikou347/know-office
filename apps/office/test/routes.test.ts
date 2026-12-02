@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottomCurrentOf, bottomItems, headingOf, moreScreens, screenOf, screens, sideItems, titleOf } from "../src/screen/routes.ts";
+import { bottomCurrentOf, bottomItems, headingOf, moreScreens, screenOf, screens, sideItems, titleOf, withCount } from "../src/screen/routes.ts";
 
 describe("画面の一覧", () => {
   it("8 つの画面を持ち、最初はダッシュボード", () => {
@@ -26,6 +26,13 @@ describe("画面の一覧", () => {
     expect(bottomItems.map((i) => i.label)).toContain("サービス");
     expect(bottomItems.map((i) => i.label)).not.toContain("アイデアとサービス");
     expect(sideItems.map((i) => i.label)).toContain("アイデアとサービス");
+  });
+
+  it("ホームに承認を待つ件数の印を付け、0 になったら外す", () => {
+    const counted = withCount(bottomItems, "dashboard", 3);
+    expect(counted.find((i) => i.id === "dashboard")?.count).toBe(3);
+    expect(counted.filter((i) => i.count !== undefined)).toHaveLength(1);
+    expect(withCount(counted, "dashboard", 0).find((i) => i.id === "dashboard")).not.toHaveProperty("count");
   });
 
   it("どの画面も、下の切り替えかその他のどちらかから行ける", () => {

@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.6"
+  },
   "scripts": {
     "typecheck": "pnpm -r typecheck && tsc -p scripts",
     "test": "pnpm -r test && node --test scripts/*.test.ts",
@@ -12,6 +15,7 @@
     "dev": "pnpm --filter @know-office/office dev",
     "local": "pnpm install --frozen-lockfile && pnpm --filter @know-office/office db:local && pnpm dev",
     "local:demo": "pnpm install --frozen-lockfile && pnpm --filter @know-office/office db:local && pnpm --filter @know-office/office db:demo && pnpm dev",
+    "local:check": "node --experimental-strip-types apps/office/scripts/local-check.ts",
     "local:reset": "rm -rf apps/office/.wrangler/state",
     "e2e": "pnpm --filter @know-office/office e2e",
     "clean": "rm -rf apps/*/dist apps/*/.wrangler apps/*/test-results apps/*/playwright-report",

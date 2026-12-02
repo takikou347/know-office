@@ -192,3 +192,30 @@ test.describe("記録", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("端末", () => {
+  test("承認を待つ件数を切り替えに出す", async ({ page }) => {
+    const id = "019a7b00-0000-7000-8000-0000000000ec";
+    const undo = () => seedMain(`DELETE FROM approvals WHERE id = '${id}';`);
+    undo();
+    // ホームの印の件数。印が無ければ 0
+    const countOf = async () => {
+      const badge = page.getByRole("navigation", { name: "画面の切り替え" }).first().getByRole("link", { name: /ホーム/ }).locator(".ki-count");
+      return (await badge.count()) === 0 ? 0 : Number(await badge.innerText());
+    };
+    await settle(async () => {
+      await page.goto("/goals");
+      await expect(page.getByRole("heading", { level: 1, name: "目標" })).toBeVisible();
+      const before = await countOf();
+      seedMain(
+        `INSERT INTO approvals (id, kind, target, payload, status, requested_by, requested_at) VALUES ('${id}', 'staff_add', 'デザイン担当', '{"role":"デザイン担当","bossId":"president","reason":"画面の直しが溜まっている"}', 'pending', 'president', 1);`,
+      );
+      // 画面を移ると読み直し、増えた 1 件が印に出る
+      await page.getByRole("navigation", { name: "画面の切り替え" }).first().getByRole("link", { name: /社員/ }).click();
+      await expect.poll(countOf).toBe(before + 1);
+      undo();
+      await page.getByRole("navigation", { name: "画面の切り替え" }).first().getByRole("link", { name: /目標/ }).click();
+      await expect.poll(countOf).toBe(before);
+    }, [undo]);
+  });
+});

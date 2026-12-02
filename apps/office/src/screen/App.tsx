@@ -10,7 +10,8 @@ import { LiveNoticeBar, NoticeProvider } from "./parts/notices.tsx";
 import { ThemeToggle } from "./parts/theme.tsx";
 import { useSideCollapsed } from "./parts/side.ts";
 import markUrl from "./brand/mark.svg";
-import { bottomCurrentOf, bottomItems, headingOf, morePath, screenOf, sideItemsWith } from "./routes.ts";
+import { useWaitingCount } from "./parts/waiting-count.ts";
+import { bottomCurrentOf, bottomItems, headingOf, morePath, screenOf, sideItemsWith, withCount } from "./routes.ts";
 
 export interface AppProps {
   health?: Health;
@@ -26,40 +27,67 @@ export interface AppProps {
 
 export function App({ health, url = "/", navigate = () => {}, extensions = [], toggleExtension = () => Promise.resolve() }: AppProps) {
   const { pathname, searchParams } = new URL(url, "http://localhost");
-  const more = pathname === morePath;
-  const shown = withScreens(extensions);
-  const screen = screenOf(pathname, shown);
   useRevealFocus();
-  const [sideCollapsed, setSideCollapsed] = useSideCollapsed();
   return (
     <LiveProvider>
       <OfficeNewsFeed />
       <NoticeProvider>
-        <AppShell
-          items={sideItemsWith(shown)}
-          current={more ? undefined : screen.id}
-          bottomItems={bottomItems}
-          bottomCurrent={bottomCurrentOf(pathname, shown)}
-          brand={{ name: "know-office", href: "/", logo: <img src={markUrl} alt="" width={24} height={24} /> }}
-          collapsible
-          collapsed={sideCollapsed}
-          onCollapsedChange={setSideCollapsed}
-          cspNonce={pageCspNonce()}
-          header={<AppBar title={headingOf(pathname, shown)} position="sticky" actions={<ThemeToggle />} />}
-          // 通知は開いた後にも届くので、中身の下に出す。出ても中身の上の端と見出しは動かない
-          footer={<LiveNoticeBar />}
-        >
-          <Page
-            screen={more ? "more" : screen.id}
-            pathname={pathname}
-            query={searchParams}
-            health={health}
-            navigate={navigate}
-            extensions={extensions}
-            toggleExtension={toggleExtension}
-          />
-        </AppShell>
+        <Shell pathname={pathname} searchParams={searchParams} health={health} navigate={navigate} extensions={extensions} toggleExtension={toggleExtension} />
       </NoticeProvider>
     </LiveProvider>
+  );
+}
+
+interface ShellProps {
+  /** 今の道 */
+  pathname: string;
+  /** 今の問い */
+  searchParams: URLSearchParams;
+  /** 入口の様子 */
+  health: Health | undefined;
+  /** 道を変える */
+  navigate: Navigate;
+  /** 入口が返した拡張 */
+  extensions: readonly Extension[];
+  /** 拡張を入れるか切る */
+  toggleExtension: ToggleExtension;
+}
+
+/**
+ * 切り替えと題と中身の枠。承認を待つ件数を配信から読むので、LiveProvider の内側に置く
+ * @param props 道と問い、入口の様子、移り方、拡張
+ * @returns 枠
+ */
+function Shell({ pathname, searchParams, health, navigate, extensions, toggleExtension }: ShellProps) {
+  const more = pathname === morePath;
+  const shown = withScreens(extensions);
+  const screen = screenOf(pathname, shown);
+  const [sideCollapsed, setSideCollapsed] = useSideCollapsed();
+  const waiting = useWaitingCount(pathname);
+  return (
+    <AppShell
+      items={withCount(sideItemsWith(shown), "dashboard", waiting)}
+      current={more ? undefined : screen.id}
+      bottomItems={withCount(bottomItems, "dashboard", waiting)}
+      bottomCurrent={bottomCurrentOf(pathname, shown)}
+      brand={{ name: "know-office", href: "/", logo: <img src={markUrl} alt="" width={24} height={24} /> }}
+      collapsible
+      collapsed={sideCollapsed}
+      onCollapsedChange={setSideCollapsed}
+      cspNonce={pageCspNonce()}
+      header={<AppBar title={headingOf(pathname, shown)} position="sticky" actions={<ThemeToggle />} />}
+      // 通知は開いた後にも届くので、中身の下に出す。出ても中身の上の端と見出しは動かない
+      footer={<LiveNoticeBar />}
+    >
+      <Page
+        screen={more ? "more" : screen.id}
+        pathname={pathname}
+        query={searchParams}
+        health={health}
+        navigate={navigate}
+        extensions={extensions}
+        toggleExtension={toggleExtension}
+      />
+    </AppShell>
   );
 }

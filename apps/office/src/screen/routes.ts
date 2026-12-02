@@ -157,3 +157,18 @@ export function headingOf(pathname: string, extensions: readonly ExtensionNav[] 
   if (pathname === APPROVALS_PATH || pathname.startsWith(`${APPROVALS_PATH}/`)) return "承認";
   return screenOf(pathname, extensions).label;
 }
+
+/**
+ * 切り替えの 1 つの項目に件数の印を付ける。0 の時は印を外す
+ * @param items 切り替えの項目
+ * @param id 印を付ける項目の id
+ * @param count 件数
+ * @returns 印を付けた項目。ほかの項目はそのまま
+ */
+export function withCount(items: readonly NavItem[], id: string, count: number): NavItem[] {
+  return items.map((item) => {
+    if (item.id !== id) return item;
+    const { count: _old, ...rest } = item;
+    return count > 0 ? { ...rest, count } : rest;
+  });
+}

@@ -11,16 +11,25 @@ KNOW IDEA の社内の管理アプリ。AI 社員が自分でタスクを見つ�
 | `apps/office/openapi/v1.yaml` | API の文書 (OpenAPI 3.1)。ゲートウェイの `createRoute` と `core` の Zod スキーマから作る。動かしたゲートウェイの `/api/v1/docs` の Swagger UI で読める |
 | `templates/workflows/` | サービスのリポジトリの `.github/workflows/` に写す `deploy.yml` と `rollback.yml` の雛形。know-office のボタンと自動停止がこれを動かして本番に出し、戻す |
 
-確かめは `pnpm install`、`pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm e2e`。`pnpm e2e` は画面を Chrome の幅 1,280 と 360 で開き、横にはみ出さない事とゲートウェイとつながる事を見る。初めての時は `pnpm --filter @know-office/office exec playwright install chromium` でブラウザを入れる。Safari はデプロイの前に Mac で `E2E_BROWSERS=safari pnpm e2e` を 1 度流す。
+確かめは `pnpm install`、`pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm e2e`。`pnpm e2e` は画面を Chrome の幅 1,280 と 360 で開き、横にはみ出さない事とゲートウェイとつながる事を見る。初めての時は `pnpm --filter @know-office/office exec playwright install chromium` でブラウザを入れる (`pnpm local:check` も同じブラウザを使う)。Safari はデプロイの前に Mac で `E2E_BROWSERS=safari pnpm e2e` を 1 度流す。
 
 ## 手元で動かす
 
-Docker も Cloudflare のアカウントも要らない。`git pull` の後に 1 つを流すと、足りない依存を入れてから、http://localhost:5173 に画面とゲートウェイが Cloudflare と同じ仕組み(workerd)で立つ。初めてはマイグレーションで数分かかる。
+Docker も Cloudflare のアカウントも要らない。Node.js 22 (`.nvmrc`) と、`corepack enable` で入る pnpm があればよい。
+
+```sh
+git pull
+pnpm local:demo        # 依存を入れ、手元の D1 にデモを置いて http://localhost:5173 に起こす
+pnpm local:check       # 別の端末で。全部の画面をスマートフォン、iPad、パソコンの幅で開いて確かめる
+```
+
+画面とゲートウェイは Cloudflare と同じ仕組み (workerd) で立つ。初めてはマイグレーションで数分かかる。
 
 | コマンド | 中身 |
 | --- | --- |
-| `pnpm local` | 手元の D1 にマイグレーションを流して起こす。データは社員 3 人だけの空から始まる |
-| `pnpm local:demo` | 上に加えて、勤怠、目標とタスク、レビュー待ちと承認待ちのタスク、運用中のサービス、通知を置き、流した日までの 14 日分の勤怠と Claude API の費用を足して起こす (`e2e/seed.sql`、`dev/demo.sql`、`dev/demo-recent.ts`)。何度流しても重ならない |
+| `pnpm local` | 依存を入れ、手元の D1 にマイグレーションを流して起こす。データは社員 3 人だけの空から始まる |
+| `pnpm local:demo` | 上に加えて、勤怠、目標とタスク、承認待ちとレビュー待ちのタスク、運用中のサービス、通知を置き、流した日までの 14 日分の勤怠と Claude API の費用を足す (`e2e/seed.sql`、`dev/demo.sql`、`dev/demo-recent.ts`)。何度流しても重ならない |
+| `pnpm local:check` | 起こした画面を 8 つとも 3 つの幅で開き、横のはみ出し、画面のエラー、ゲートウェイの 5xx を出し、画像を `apps/office/.wrangler/local-check/` に残す。見つけたら 1 で終わる |
 | `pnpm local:reset` | 手元のデータを消す。先に Ctrl+C で止めてから流す。次の `pnpm local` で空に戻る |
 
 - ログイン、GitHub、Claude API、Cloudflare の数は `apps/office/dev/` の代わりの物が受ける。開くとオーナーとしてログインした形になり、外へは何も送らず費用も出ない。社員への言葉には代わりの Claude が答える
