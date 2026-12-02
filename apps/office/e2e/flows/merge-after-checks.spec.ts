@@ -8,6 +8,7 @@ import { connectGitHub, FAKE_GITHUB, fakeGitHubRoute, forgetGitHub, forgetGitHub
 import { noticeBar, readNoticesTitled } from "./helpers/notice-bar.ts";
 import { readMain, seedMain } from "./helpers/seed.ts";
 import { ownerPasskey } from "./helpers/staff.ts";
+import { doneTaskRow } from "./helpers/screen.ts";
 
 const REPO = "example/know-office";
 
@@ -124,8 +125,7 @@ async function mainMoves(page: Page, sha: string): Promise<number> {
  * @param title タスクの題
  */
 async function seeDone(page: Page, title: string): Promise<void> {
-  await page.goto("/staff/builder?tab=tasks");
-  const row = page.getByRole("main").locator("li", { hasText: title }).first();
+  const row = await doneTaskRow(page, title);
   await expect(row).toBeVisible();
   await expect(row.getByText("完了", { exact: true })).toBeVisible();
 }

@@ -8,6 +8,7 @@ import { openTree } from "./helpers/staff-work.ts";
 import { useOwnerPasskey } from "./helpers/passkey.ts";
 import { freeRepoNames, restoreSeedServices, seedMain } from "./helpers/seed.ts";
 import { addIdea, choose, chooseDocsRepo, move } from "./helpers/services.ts";
+import { doneTaskRow } from "./helpers/screen.ts";
 
 test.afterEach(() => {
   forgetGitHub();
@@ -142,10 +143,7 @@ test.describe("タスクの繰り返し", () => {
           .toEqual({ state: "closed", state_reason: "completed" });
         expect((await status()).status).toBe("done");
         // 画面のタスクが完了になっている
-        // 済んだ仕事は畳んだ所にあるので、開いてから探す
-        await page.goto("/staff/builder?tab=tasks");
-        await page.getByRole("main").getByText(/^済んだ仕事と取りやめた仕事/).click();
-        const row = page.getByRole("list", { name: "開発担当の済んだ仕事" }).locator("li", { hasText: `#${String(issue)} 動画を作る` }).first();
+        const row = await doneTaskRow(page, `#${String(issue)} 動画を作る`);
         await expect(row).toBeVisible();
         await expect(row.getByText("完了", { exact: true })).toBeVisible();
       } finally {

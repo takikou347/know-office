@@ -5,7 +5,7 @@ import { z } from "zod";
 import { expect, test } from "../helpers/test.ts";
 import { giveBackTasks, releaseTask, setAsideTasks } from "./helpers/dev-loop.ts";
 import { readMain, seedMain } from "./helpers/seed.ts";
-import { part } from "./helpers/screen.ts";
+import { doneTaskRow, part } from "./helpers/screen.ts";
 import { settle } from "./helpers/settle.ts";
 import { clockIn, forgetReplies, scriptReply, staffNow } from "./helpers/staff.ts";
 import { NodeStatus, openTree, PROJECT, PURPOSE, Runs, Trees, type Tree } from "./helpers/staff-work.ts";
@@ -99,8 +99,7 @@ test.describe("タスクの繰り返し", () => {
       await expect(part(page, "作業の流れ").getByText("finished", { exact: true })).toBeVisible();
 
       // 開発担当の仕事の山に、社長が作ったタスクが完了で出る
-      await page.goto("/staff/builder?tab=tasks");
-      const row = page.getByRole("main").locator("li", { hasText: title }).first();
+      const row = await doneTaskRow(page, title);
       await expect(row).toBeVisible();
       await expect(row.getByText("完了", { exact: true })).toBeVisible();
     }, undo);

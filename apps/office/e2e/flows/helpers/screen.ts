@@ -12,6 +12,18 @@ export function part(page: Page, title: string): Locator {
 }
 
 /**
+ * 開発担当の仕事の山を開き、畳んだ済んだ仕事を開いて、題を含む行を探す。済んだ物と取りやめた物は畳んだ所にある
+ * @param page 開いているページ
+ * @param title 行の題に含む文
+ * @returns その行
+ */
+export async function doneTaskRow(page: Page, title: string): Promise<Locator> {
+  await page.goto("/staff/builder?tab=tasks");
+  await page.getByRole("main").getByText(/^済んだ仕事と取りやめた仕事/).click();
+  return page.getByRole("list", { name: "開発担当の済んだ仕事" }).locator("li", { hasText: title }).first();
+}
+
+/**
  * 画面が作ったログインセッションで、ゲートウェイに書く要求を送る。前のテストが残した物を片付けるのに使う
  * @param page 開いているページ。画面を 1 度開いてログインセッションを持っている事
  * @param path API の道

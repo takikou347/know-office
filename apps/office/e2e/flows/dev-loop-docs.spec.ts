@@ -6,6 +6,7 @@ import { findTaskId, giveBackTasks, prototypeService, releaseBuilderTask, releas
 import { restoreSeedServices, seedMain } from "./helpers/seed.ts";
 import { clockIn, scriptReply } from "./helpers/staff.ts";
 import { Held, openTree } from "./helpers/staff-work.ts";
+import { doneTaskRow } from "./helpers/screen.ts";
 
 /** 通しの間だけ開発担当から外したタスクの ID。後始末で戻す */
 const state = { aside: "" };
@@ -124,8 +125,7 @@ test("開発担当が設計書の PR とコードの PR を出し、オーナー
     expect(at(docs)).toBeGreaterThan(-1);
     expect(at(docs)).toBeLessThan(at(REPO));
     // 画面のタスクが完了になっている
-    await page.goto("/staff/builder?tab=tasks");
-    const row = page.getByRole("main").locator("li", { hasText: `#${String(issue)} 動画を作る` }).first();
+    const row = await doneTaskRow(page, `#${String(issue)} 動画を作る`);
     await expect(row).toBeVisible();
     await expect(row.getByText("完了", { exact: true })).toBeVisible();
   } finally {
