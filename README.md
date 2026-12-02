@@ -15,12 +15,12 @@ KNOW IDEA の社内の管理アプリ。AI 社員が自分でタスクを見つ�
 
 ## 手元で動かす
 
-Docker も Cloudflare のアカウントも要らない。`pnpm install` の後に 1 つを流すと、http://localhost:5173 に画面とゲートウェイが Cloudflare と同じ仕組み(workerd)で立つ。初めてはマイグレーションで数分かかる。
+Docker も Cloudflare のアカウントも要らない。`git pull` の後に 1 つを流すと、足りない依存を入れてから、http://localhost:5173 に画面とゲートウェイが Cloudflare と同じ仕組み(workerd)で立つ。初めてはマイグレーションで数分かかる。
 
 | コマンド | 中身 |
 | --- | --- |
 | `pnpm local` | 手元の D1 にマイグレーションを流して起こす。データは社員 3 人だけの空から始まる |
-| `pnpm local:demo` | 上に加えて、勤怠、目標とタスク、レビュー待ちと承認待ちのタスク、運用中のサービス、通知を置いて起こす (`e2e/seed.sql` と `dev/demo.sql`)。何度流しても重ならない |
+| `pnpm local:demo` | 上に加えて、勤怠、目標とタスク、レビュー待ちと承認待ちのタスク、運用中のサービス、通知を置き、流した日までの 14 日分の勤怠と Claude API の費用を足して起こす (`e2e/seed.sql`、`dev/demo.sql`、`dev/demo-recent.ts`)。何度流しても重ならない |
 | `pnpm local:reset` | 手元のデータを消す。先に Ctrl+C で止めてから流す。次の `pnpm local` で空に戻る |
 
 - ログイン、GitHub、Claude API、Cloudflare の数は `apps/office/dev/` の代わりの物が受ける。開くとオーナーとしてログインした形になり、外へは何も送らず費用も出ない。社員への言葉には代わりの Claude が答える

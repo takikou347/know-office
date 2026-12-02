@@ -158,6 +158,7 @@ function DayAttendanceView({ staffId, role, day }: DayAttendanceViewProps) {
             { key: "service", header: "サービス" },
             { key: "result", header: "結果", wrap: true },
           ]}
+          emptyTitle="データがありません"
           emptyText="この日のタスクはありません"
         />
       </div>

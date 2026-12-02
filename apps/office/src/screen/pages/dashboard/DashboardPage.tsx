@@ -106,10 +106,11 @@ export function DashboardPage() {
       {loaded.state === "loading" ? <p role="status">ホームを読んでいます</p> : null}
       {loaded.state === "failed" ? <FailedAlert title="ホームを読めませんでした" failure={loaded} /> : null}
       {data ? (
-        <Grid minItemWidth={200}>
+        // スマートフォンの幅でも 3 つを 1 行に並べ、承認を待つ物の中身が最初の画面に入るようにする。費用の日ごとの推移は下のグラフに出す
+        <Grid minItemWidth={96} gap={2} className="ko-home-stats">
           <WaitingStat pending={pending} reviews={reviews} />
-          <Stat label="今日のタスク" icon="flag" value={data.todayTasks.length} unit="件" />
-          <Stat label="今月の費用" icon="chart-bar" value={(data.monthCostMicroUsd / 1_000_000).toFixed(2)} unit="ドル" sub="Claude API と Cloudflare の見込み" spark={data.dailyCosts.map((d) => d.costMicroUsd)} sparkLabel="今月の日ごとの Claude API の費用の推移" />
+          <Stat label="今日のタスク" icon="todo" value={data.todayTasks.length} unit="件" />
+          <Stat label="今月の費用" icon="wallet" value={(data.monthCostMicroUsd / 1_000_000).toFixed(2)} unit="ドル" />
         </Grid>
       ) : null}
       <Part title="承認を待つ物">
@@ -139,13 +140,13 @@ export function DashboardPage() {
               emptyText="今日のタスクはありません"
             />
           </Part>
-          <Part title="費用の推移">
+          <Part title="Claude API の費用の推移">
             <Chart
-              ariaLabel="今月の日ごとの費用"
+              ariaLabel="今月の日ごとの Claude API の費用"
               unit="ドル"
               data={data.dailyCosts.map((d) => ({ key: d.day, label: shortDay(d.day), detail: d.day, value: Number((d.costMicroUsd / 1_000_000).toFixed(2)) }))}
               state={data.dailyCosts.some((d) => d.costMicroUsd > 0) ? "ready" : "empty"}
-              emptyText="今月の費用のデータがありません"
+              emptyText="今月の Claude API の費用はまだありません"
             />
           </Part>
           <Part title="サービスの数値">
@@ -158,6 +159,7 @@ export function DashboardPage() {
                 { key: "stage", header: "段階" },
                 { key: "figures", header: "数値", wrap: true },
               ]}
+              emptyTitle="データがありません"
               emptyText="数値を出すサービスはありません"
             />
           </Part>

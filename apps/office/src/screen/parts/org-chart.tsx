@@ -68,9 +68,9 @@ function Person({ person, people, reload }: { person: OrgStaff; people: OrgStaff
     <li>
       <Stack gap={2}>
         <p>
-          <strong>{person.role}</strong> ({labelOf(MODELS, person.model)}、説明文の版 {person.promptVersion})
+          <strong>{person.role}</strong> {labelOf(MODELS, person.model)}
         </p>
-        <p>{person.prompt}</p>
+        {/* 説明文は長く、スマートフォンでは組織図の形が見えなくなるので、開いた時だけ出す */}
         {editing ? (
           <PromptForm
             person={person}
@@ -80,15 +80,21 @@ function Person({ person, people, reload }: { person: OrgStaff; people: OrgStaff
             }}
           />
         ) : (
-          <div>
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              {person.role}の説明文を直す
-            </Button>
-          </div>
+          <details className="ko-org__prompt">
+            <summary>役目の説明文 (版 {person.promptVersion})</summary>
+            <Stack gap={2}>
+              <p>{person.prompt}</p>
+              <div>
+                <Button variant="secondary" onClick={() => setEditing(true)}>
+                  {person.role}の説明文を直す
+                </Button>
+              </div>
+            </Stack>
+          </details>
         )}
       </Stack>
       {reports.length > 0 ? (
-        <ul>
+        <ul className="ko-org">
           {reports.map((r) => (
             <Person key={r.id} person={r} people={people} reload={reload} />
           ))}
@@ -107,7 +113,7 @@ export function OrgChart() {
   const ids = new Set<string>(org.data.map((p) => p.id));
   const top = org.data.filter((p) => p.bossId === null || !ids.has(p.bossId));
   return (
-    <ul aria-label="組織図">
+    <ul aria-label="組織図" className="ko-org">
       {top.map((p) => (
         <Person key={p.id} person={p} people={org.data} reload={() => setTick((t) => t + 1)} />
       ))}

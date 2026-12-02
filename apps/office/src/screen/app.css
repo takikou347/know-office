@@ -25,3 +25,67 @@
 
 /* 帯が出た直後と替わった直後は押すのを受けない。中身の下の端を押そうとした指の下に帯が来ても、誤って既読にしない (parts/notices.tsx の NOTICE_FRESH_MS) */
 .ko-notice-band[data-fresh] { pointer-events: none; }
+
+/* 組織図: 上司から部下へ、左の線で入れ子を見せる。行の頭の点は出さない (parts/org-chart.tsx) */
+.ko-org {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ko-org .ko-org {
+  margin-block-start: var(--space-4);
+  padding-inline-start: var(--space-4);
+  border-inline-start: 2px solid var(--color-line);
+}
+
+/* 開く印 (三角) を残すため、summary の display は替えない。指で押せる高さは上下の余白で取る */
+.ko-org__prompt summary {
+  padding-block: var(--space-3);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+/* 長い画面の上の目次。指で押せる大きさの札を折り返して並べる (parts/section.tsx の Toc) */
+.ko-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ko-toc a {
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.ko-toc a:hover {
+  border-color: var(--color-primary);
+}
+
+/* 目次で飛んだ見出しを、中身の上の端に少し間を空けて止める */
+:is(section, .ko-anchor)[id] {
+  scroll-margin-block-start: var(--space-4);
+}
+
+/* ホームの数の札: スマートフォンの幅では 3 つを 1 行に収めるため、絵を外して余白を詰める (pages/dashboard/DashboardPage.tsx) */
+@media (width < 600px) {
+  .ko-home-stats .ki-stat {
+    padding: var(--space-3);
+  }
+
+  .ko-home-stats .ki-stat__head > .ki-icon {
+    display: none;
+  }
+}

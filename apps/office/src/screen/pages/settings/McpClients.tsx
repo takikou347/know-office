@@ -50,7 +50,7 @@ export function McpClients() {
 
   const active = loaded.state === "ok" ? loaded.data.filter((c) => c.revokedAt === null) : [];
   return (
-    <Part title="MCP の連携">
+    <Part title="MCP の連携" id="mcp">
       <Stack gap={3}>
         <p>外の AI (Claude のプロジェクトなど) が MCP で know-office を読み、承認と社員への発言を出せます。パスキーが要る承認は画面で出します。</p>
         {loaded.state === "loading" ? <p role="status">MCP の連携を読んでいます</p> : null}

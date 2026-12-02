@@ -130,6 +130,7 @@ export function StopHistory({ tick, onChanged }: GuardStopsProps) {
         label="止めた記録"
         rowKey={(r) => r.id}
         rows={shown}
+        emptyTitle="データがありません"
         emptyText={EMPTY_TEXT.history}
         columns={[
           { key: "at", header: "時刻", numeric: true, render: (r) => jstDateTime(r.at) },

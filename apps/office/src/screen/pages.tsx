@@ -48,7 +48,11 @@ function Chosen({ screen, pathname, query, navigate, extensions, toggleExtension
       if (pathname === APPROVALS_PATH || pathname.startsWith(`${APPROVALS_PATH}/`)) return <ApprovalsPage pathname={pathname} />;
       return <DashboardPage />;
     case "staff":
-      return <StaffPage pathname={pathname} query={query} navigate={navigate} />;
+      return (
+        <Section>
+          <StaffPage pathname={pathname} query={query} navigate={navigate} />
+        </Section>
+      );
     case "goals":
       return (
         <Section>
@@ -62,7 +66,11 @@ function Chosen({ screen, pathname, query, navigate, extensions, toggleExtension
         </Section>
       );
     case "services":
-      return <ServicesPage pathname={pathname} navigate={navigate} />;
+      return (
+        <Section>
+          <ServicesPage pathname={pathname} navigate={navigate} />
+        </Section>
+      );
     case "guard":
       return <GuardPage />;
     case "records":

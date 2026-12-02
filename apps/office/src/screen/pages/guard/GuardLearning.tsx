@@ -44,6 +44,7 @@ export function GuardEffectView() {
         label="多い原因"
         rowKey={(r) => r.signal}
         rows={topCauses}
+        emptyTitle="データがありません"
         emptyText={EMPTY_TEXT.causes}
         columns={[
           { key: "signal", header: "原因", render: (r) => signalLabel(r.signal) },
@@ -54,6 +55,7 @@ export function GuardEffectView() {
         label="入れた対策の効き目"
         rowKey={(r) => r.lessonId}
         rows={measures}
+        emptyTitle="データがありません"
         emptyText={EMPTY_TEXT.measures}
         columns={[
           { key: "lessonId", header: "対策", wrap: true, render: (r) => proposals.get(r.lessonId) ?? r.lessonId },
@@ -109,6 +111,7 @@ export function LessonList() {
         label="蒸留した学び"
         rowKey={(r) => r.id}
         rows={rows}
+        emptyTitle="データがありません"
         emptyText={EMPTY_TEXT.lessons}
         columns={[
           { key: "proposal", header: "案", wrap: true, render: (r) => `${KIND_LABEL[r.kind]}: ${r.proposal}` },

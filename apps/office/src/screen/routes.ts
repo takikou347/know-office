@@ -19,6 +19,8 @@ export interface Screen {
   path: string;
   label: string;
   icon: NonNullable<NavItem["icon"]>;
+  /** 下の切り替えに出す短い名。スマートフォンの幅で 2 行に折れる名にだけ付ける */
+  shortLabel?: string;
 }
 
 const dashboardScreen: Screen = { id: "dashboard", path: "/", label: "ホーム", icon: "home" };
@@ -28,8 +30,8 @@ export const screens: readonly Screen[] = [
   { id: "staff", path: "/staff", label: "社員", icon: "users" },
   { id: "goals", path: "/goals", label: "目標", icon: "flag" },
   { id: "office", path: "/office", label: "オフィス", icon: "buildings" },
-  { id: "services", path: "/services", label: "アイデアとサービス", icon: "lightbulb" },
-  { id: "guard", path: "/guard", label: "ハーネス", icon: "stop" },
+  { id: "services", path: "/services", label: "アイデアとサービス", icon: "lightbulb", shortLabel: "サービス" },
+  { id: "guard", path: "/guard", label: "ハーネス", icon: "hand-palm" },
   { id: "records", path: "/records", label: "記録", icon: "chart-bar" },
   { id: "settings", path: "/settings", label: "設定", icon: "settings" },
 ];
@@ -43,7 +45,7 @@ const navOf = (s: Screen): NavItem => ({ id: s.id, label: s.label, icon: s.icon,
 export const sideItems: NavItem[] = screens.map(navOf);
 
 export const bottomItems: NavItem[] = [
-  ...screens.filter((s) => bottomIds.some((id) => id === s.id)).map(navOf),
+  ...screens.filter((s) => bottomIds.some((id) => id === s.id)).map((s) => ({ ...navOf(s), label: s.shortLabel ?? s.label })),
   { id: "more", label: "その他", icon: "more", href: morePath },
 ];
 

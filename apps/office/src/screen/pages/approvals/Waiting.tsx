@@ -38,7 +38,7 @@ export function WaitingStat(props: WaitingProps) {
   // どちらも 100 件までしか読まないので、どちらかが上限に届けば、まだあるかもしれない
   const more = read.state === "ok" && (read.approvals.length >= PENDING_LIMIT || read.reviews.length >= PENDING_LIMIT);
   const sub = more ? `${String(PENDING_LIMIT)} 件より多いかもしれない` : undefined;
-  return <Stat label="承認を待つ物" icon="flag" value={count} unit="件" fallback={read.state === "loading" ? "読んでいます" : "読めませんでした"} {...(sub ? { sub } : {})} />;
+  return <Stat label="承認を待つ物" icon="approve" value={count} unit="件" fallback={read.state === "loading" ? "読んでいます" : "読めませんでした"} {...(sub ? { sub } : {})} />;
 }
 
 /** 一覧の 1 行と、並べる時刻 */

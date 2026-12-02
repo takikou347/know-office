@@ -246,7 +246,7 @@ export function OfficeRules() {
   const budget = cards.find(BUDGET_KEY);
   return (
     <>
-      <Part title="全体のルール">
+      <Part title="全体のルール" id="rules">
         {schedule ? <ScheduleCard key={round} {...props(schedule)} /> : null}
         {budget ? <BudgetCard key={`${BUDGET_KEY}:${String(round)}`} {...props(budget)} /> : null}
         {SWITCHES.map((text) => {
@@ -254,7 +254,7 @@ export function OfficeRules() {
           return setting ? <SwitchCard key={`${text.key}:${String(round)}`} text={text} {...props(setting)} /> : null;
         })}
       </Part>
-      <Part title="サービスの初期値">
+      <Part title="サービスの初期値" id="service-defaults">
         <p>サービスごとの設定で変えていない項目に、この値が効きます。守りを弱める変更はパスキーで確かめます</p>
         {INHERITED_KEYS.map((name) => {
           const setting = cards.find(`${DEFAULT_PREFIX}${name}`);
